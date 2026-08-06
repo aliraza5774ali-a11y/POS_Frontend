@@ -25,6 +25,10 @@ import {
   selectExpenseVoucherError,
 } from "../../features/expenseVoucher/expenseVoucherSlice";
 import usePermissions from "../../hooks/usePermissions";
+import {
+  fetchBusinessUnits,
+  selectBusinessUnits,
+} from "../../features/businessUnit/businessUnitSlice";
 
 const sectionStyles = {
   emerald: {
@@ -39,8 +43,12 @@ function SectionCard({ color, title, children }) {
   const style = sectionStyles[color] ?? sectionStyles.teal;
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-2 shadow-sm transition-colors">
-      <div className={`mb-2 flex items-center gap-2 rounded-md border px-2 py-1 ${style.header} dark:bg-teal-600 dark:border-teal-500/50 transition-colors`}>
-        <span className={`h-3 w-1 rounded-full ${style.accent} dark:bg-white`} />
+      <div
+        className={`mb-2 flex items-center gap-2 rounded-md border px-2 py-1 ${style.header} dark:bg-teal-600 dark:border-teal-500/50 transition-colors`}
+      >
+        <span
+          className={`h-3 w-1 rounded-full ${style.accent} dark:bg-white`}
+        />
         <h3 className="text-[12px] font-bold text-slate-800 dark:text-white uppercase tracking-tight">
           {title}
         </h3>
@@ -49,7 +57,6 @@ function SectionCard({ color, title, children }) {
     </div>
   );
 }
-
 function SelectField({
   label,
   required = false,
@@ -74,8 +81,18 @@ function SelectField({
           ))}
         </select>
         <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400 dark:text-slate-500 transition-colors">
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M19 9l-7 7-7-7"
+            />
           </svg>
         </div>
       </div>
@@ -105,6 +122,7 @@ function createEmptyForm() {
   return {
     date: new Date().toISOString().split("T")[0],
     expenseHeadId: "",
+    businessUnitId: "",
     details: "",
     amount: "",
   };
@@ -118,6 +136,7 @@ export default function ExpenseVoucherPage() {
   const status = useSelector(selectExpenseVoucherStatus);
   const submitStatus = useSelector(selectExpenseVoucherSubmitStatus);
   const error = useSelector(selectExpenseVoucherError);
+  const businessUnits = useSelector(selectBusinessUnits);
 
   const { can } = usePermissions();
   const canRead = can("ACCESS.EXPENSE_VOUCHER.READ");
@@ -136,6 +155,7 @@ export default function ExpenseVoucherPage() {
     if (!canRead) return;
     dispatch(fetchExpenseHeadsForVoucher());
     dispatch(fetchExpenseVouchers());
+    dispatch(fetchBusinessUnits());
   }, [dispatch, canRead]);
 
   // Map of head id -> head name, since the voucher records only carry head_id.
@@ -170,9 +190,13 @@ export default function ExpenseVoucherPage() {
       toast.error("You don't have permission to create expense vouchers.");
       return;
     }
-
     if (!form.expenseHeadId) {
       toast.error("Please select an Expense Head.");
+      return;
+    }
+
+    if (!form.businessUnitId) {
+      toast.error("Please select a Branch.");
       return;
     }
 
@@ -184,6 +208,7 @@ export default function ExpenseVoucherPage() {
     const payload = {
       voucher_date: form.date,
       head_id: Number(form.expenseHeadId),
+      business_unit_id: Number(form.businessUnitId),
       details: form.details.trim(),
       amount: parseFloat(form.amount),
     };
@@ -215,7 +240,8 @@ export default function ExpenseVoucherPage() {
 
     const confirmed = await confirmAction({
       title: "Delete expense voucher",
-      message: "This voucher will be removed from the system. This action cannot be undone.",
+      message:
+        "This voucher will be removed from the system. This action cannot be undone.",
       confirmLabel: "Delete",
       cancelLabel: "Cancel",
       type: "danger",
@@ -236,8 +262,11 @@ export default function ExpenseVoucherPage() {
     }
     setEditId(v.id);
     setForm({
-      date: v.voucher_date ? new Date(v.voucher_date).toISOString().split("T")[0] : "",
+      date: v.voucher_date
+        ? new Date(v.voucher_date).toISOString().split("T")[0]
+        : "",
       expenseHeadId: v.head_id || "",
+      businessUnitId: v.business_unit_id || "",
       details: v.details || "",
       amount: v.amount || "",
     });
@@ -274,7 +303,9 @@ export default function ExpenseVoucherPage() {
     return (
       <PageShell>
         <Card className="mx-auto max-w-lg p-8 text-center">
-          <h2 className="text-lg font-bold text-slate-800">Access Restricted</h2>
+          <h2 className="text-lg font-bold text-slate-800">
+            Access Restricted
+          </h2>
           <p className="mt-2 text-sm text-slate-500">
             You don't have permission to view Expense Vouchers. Contact your
             administrator if you believe this is a mistake.
@@ -292,98 +323,113 @@ export default function ExpenseVoucherPage() {
             Expense Vouchers
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Record operational costs against specific expense heads for accountability.
+            Record operational costs against specific expense heads for
+            accountability.
           </p>
         </div>
 
         {(canCreate || canUpdate) && (
-        <Card className="mx-auto max-w-4xl border-l-[6px] border-l-teal-500 p-3.5 mb-6">
-          <SectionHeader
-            title={editId ? "Edit Voucher" : "Issue Voucher"}
-            description="Log an expense entry to deduct from your accounts."
-            icon={<DocumentIcon className="h-6 w-6" />}
-          />
+          <Card className="mx-auto max-w-4xl border-l-[6px] border-l-teal-500 p-3.5 mb-6">
+            <SectionHeader
+              title={editId ? "Edit Voucher" : "Issue Voucher"}
+              description="Log an expense entry to deduct from your accounts."
+              icon={<DocumentIcon className="h-6 w-6" />}
+            />
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <SectionCard color="teal" title="Transaction Details">
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <Field label="Voucher Date" required>
-                  <input
-                    type="date"
-                    value={form.date}
-                    onChange={(e) => updateField("date", e.target.value)}
-                    className={inputCls}
-                  />
-                </Field>
-
-                <div className="sm:col-span-1 lg:col-span-2">
-                  <SelectField
-                    label="Expense Head"
-                    required
-                    value={form.expenseHeadId}
-                    onChange={(v) => updateField("expenseHeadId", v)}
-                    placeholder="Select Head..."
-                    options={heads.map((h) => ({
-                      value: h.id,
-                      label: h.head,
-                    }))}
-                  />
-                </div>
-
-                <Field
-                  label="Description / Details"
-                  className="sm:col-span-2 lg:col-span-2"
-                >
-                  <textarea
-                    rows={2}
-                    value={form.details}
-                    onChange={(e) => updateField("details", e.target.value)}
-                    placeholder="Short description of the transaction"
-                    className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 text-[12px] outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition-colors"
-                  />
-                </Field>
-
-                <Field
-                  label="Amount"
-                  required
-                  className="sm:col-span-2 lg:col-span-1"
-                >
-                  <div className="relative">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <SectionCard color="teal" title="Transaction Details">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <Field label="Voucher Date" required>
                     <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={form.amount}
-                      onChange={(e) => updateField("amount", e.target.value)}
-                      placeholder="0.00"
-                      className="h-8 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 pr-12 text-[12px] outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition-colors"
+                      type="date"
+                      value={form.date}
+                      onChange={(e) => updateField("date", e.target.value)}
+                      className={inputCls}
                     />
-                    <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 transition-colors">
-                      PKR
-                    </span>
-                  </div>
-                </Field>
-              </div>
-            </SectionCard>
+                  </Field>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex min-w-[100px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60 shadow-sm shadow-teal-100"
-              >
-                {submitting ? "Saving..." : editId ? "Update" : "Save"}
-              </button>
-            </div>
-          </form>
-        </Card>
+                  <div className="sm:col-span-1 lg:col-span-2">
+                    <SelectField
+                      label="Expense Head"
+                      required
+                      value={form.expenseHeadId}
+                      onChange={(v) => updateField("expenseHeadId", v)}
+                      placeholder="Select Head..."
+                      options={heads.map((h) => ({
+                        value: h.id,
+                        label: h.head,
+                      }))}
+                    />
+                  </div>
+                  <div className="sm:col-span-1 lg:col-span-1">
+                    <SelectField
+                      label="Branch"
+                      required
+                      value={form.businessUnitId}
+                      onChange={(v) => updateField("businessUnitId", v)}
+                      placeholder="Select Branch..."
+                      options={businessUnits.map((bu) => ({
+                        value: bu.id,
+                        label:
+                          bu.business_name ?? bu.title ?? bu.business_unit_name,
+                      }))}
+                    />
+                  </div>
+
+                  <Field
+                    label="Description / Details"
+                    className="sm:col-span-2 lg:col-span-2"
+                  >
+                    <textarea
+                      rows={2}
+                      value={form.details}
+                      onChange={(e) => updateField("details", e.target.value)}
+                      placeholder="Short description of the transaction"
+                      className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 text-[12px] outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition-colors"
+                    />
+                  </Field>
+
+                  <Field
+                    label="Amount"
+                    required
+                    className="sm:col-span-2 lg:col-span-1"
+                  >
+                    <div className="relative">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={form.amount}
+                        onChange={(e) => updateField("amount", e.target.value)}
+                        placeholder="0.00"
+                        className="h-8 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 pr-12 text-[12px] outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition-colors"
+                      />
+                      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 transition-colors">
+                        PKR
+                      </span>
+                    </div>
+                  </Field>
+                </div>
+              </SectionCard>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="inline-flex min-w-[100px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60 shadow-sm shadow-teal-100"
+                >
+                  {submitting ? "Saving..." : editId ? "Update" : "Save"}
+                </button>
+              </div>
+            </form>
+          </Card>
         )}
 
         <Card className="mx-auto max-w-4xl p-0 overflow-hidden">

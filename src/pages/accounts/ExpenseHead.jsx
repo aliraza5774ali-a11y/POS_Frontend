@@ -6,10 +6,11 @@ import {
   Field,
   PageShell,
   SectionHeader,
-  ActionButton,
 } from "../../components/layout/PageShell.jsx";
 import { MdRefresh, MdPrint } from "react-icons/md";
+import Button from "../../components/ui/Button.jsx";
 import { confirmAction } from "../../components/ui/ConfimDialog.jsx";
+import { RowActions, TablePagination } from "../../components/ui/DataTable.jsx";
 import {
   fetchExpenseHeads,
   createExpenseHead,
@@ -23,16 +24,12 @@ import {
 } from "../../features/expenseHead/expenseHeadSlice";
 import usePermissions from "../../hooks/usePermissions";
 
-// Brand palette: primary teal, white secondary — matches ItemPage / Sales /
-// PurchasePage. Semantic colors (emerald/rose) stay as-is since they carry
-// meaning (active/inactive), not brand color.
-const PRIMARY = "#1ec2bc";
-const PRIMARY_HOVER = "#18a29d";
-
 const SECTION_ACCENT = "bg-[#1ec2bc]";
 const SECTION_HEADER_BG =
   "border-[#1ec2bc]/20 bg-[#1ec2bc]/5 dark:border-[#1ec2bc]/30 dark:bg-[#1ec2bc]/10";
 
+
+  
 function SectionCard({ title, children }) {
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-2 shadow-sm transition-colors">
@@ -83,6 +80,7 @@ function createEmptyForm() {
     head: "",
     description: "",
     status: "active",
+    expense_code: "",
   };
 }
 
@@ -107,7 +105,9 @@ export default function ExpenseHeadPage() {
 
   const [form, setForm] = useState(createEmptyForm);
   const [editId, setEditId] = useState(null);
-
+  function getNextExpenseCode() {
+  return `EXP-${String((meta.total || 0) + 1).padStart(4, "0")}`;
+}
   useEffect(() => {
     if (canRead) dispatch(fetchExpenseHeads({ page: 1, limit: 20 }));
   }, [dispatch, canRead]);
@@ -134,10 +134,11 @@ export default function ExpenseHeadPage() {
     }
 
     const payload = {
-      head: form.head.trim(),
-      description: form.description.trim(),
-      status: form.status,
-    };
+  head: form.head.trim(),
+  description: form.description.trim(),
+  status: form.status,
+  expense_code: editId ? form.expense_code : getNextExpenseCode(),   // 👈
+};
 
     if (editId) {
       dispatch(updateExpenseHead({ id: editId, payload })).then((action) => {
@@ -181,18 +182,19 @@ export default function ExpenseHeadPage() {
   }
 
   function handleEdit(eh) {
-    if (!canUpdate) {
-      toast.error("You don't have permission to update expense heads.");
-      return;
-    }
-    setEditId(eh.id);
-    setForm({
-      head: eh.head || "",
-      description: eh.description || "",
-      status: eh.status || "active",
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!canUpdate) {
+    toast.error("You don't have permission to update expense heads.");
+    return;
   }
+  setEditId(eh.id);
+  setForm({
+    head: eh.head || "",
+    description: eh.description || "",
+    status: eh.status || "active",
+    expense_code: eh.expense_code || "",   // 👈 add karo
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
   function resetForm() {
     setEditId(null);
@@ -256,6 +258,15 @@ export default function ExpenseHeadPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <SectionCard title="Head Details">
               <div className="grid gap-4 sm:grid-cols-2">
+                 <Field label="Expense Code" className="sm:col-span-2">
+      <input
+        type="text"
+        value={editId ? form.expense_code : getNextExpenseCode()}
+        readOnly
+        disabled
+        className={`${inputCls} bg-slate-100 dark:bg-slate-800 cursor-not-allowed text-slate-500 font-mono`}
+      />
+    </Field>
                 <Field label="Head Name" required className="sm:col-span-2">
                   <input
                     type="text"
@@ -290,20 +301,10 @@ export default function ExpenseHeadPage() {
             </SectionCard>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex min-w-[100px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-[#1ec2bc] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#18a29d] disabled:cursor-not-allowed disabled:opacity-60 shadow-sm shadow-[#1ec2bc]/20"
-              >
+              <Button type="button" variant="secondary" onClick={resetForm}>Cancel</Button>
+              <Button type="submit" variant="primary" disabled={submitting}>
                 {submitting ? "Saving..." : editId ? "Update" : "Save"}
-              </button>
+              </Button>
             </div>
           </form>
         </Card>
@@ -316,7 +317,7 @@ export default function ExpenseHeadPage() {
             <div className="flex items-center gap-3">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-lg text-white"
-                style={{ backgroundColor: PRIMARY }}
+                style={{ backgroundColor: "#1ec2bc" }}
               >
                 <GridIcon className="h-4 w-4" />
               </span>
@@ -328,21 +329,13 @@ export default function ExpenseHeadPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleRefresh}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-transparent dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-              >
-                <MdRefresh className="text-sm" /> Refresh
-              </button>
+                <Button variant="secondary" onClick={handleRefresh}>
+                  <MdRefresh className="h-4 w-4" /> Refresh
+                </Button>
               {canPrint && (
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-transparent dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                >
-                  <MdPrint className="text-sm" /> Print
-                </button>
+                <Button variant="secondary" onClick={handlePrint}>
+                  <MdPrint className="h-4 w-4" /> Print
+                </Button>
               )}
             </div>
           </div>
@@ -352,7 +345,7 @@ export default function ExpenseHeadPage() {
               <div className="flex flex-col items-center gap-2 py-16">
                 <span
                   className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 dark:border-slate-700"
-                  style={{ borderTopColor: PRIMARY }}
+                  style={{ borderTopColor: "#1ec2bc" }}
                 />
                 <p className="text-sm text-slate-400 dark:text-slate-500">Loading expense heads...</p>
               </div>
@@ -388,27 +381,10 @@ export default function ExpenseHeadPage() {
                         <StatusBadge status={eh.status} />
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <div className="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
-                          {canUpdate && (
-                            <ActionButton
-                              label="Edit"
-                              tone="teal"
-                              onClick={() => handleEdit(eh)}
-                            />
-                          )}
-                          {canDelete && (
-                            <ActionButton
-                              label="Delete"
-                              tone="rose"
-                              onClick={() => handleDelete(eh.id)}
-                            />
-                          )}
-                          {!canUpdate && !canDelete && (
-                            <span className="text-[10px] text-slate-300 dark:text-slate-600 italic">
-                              No actions
-                            </span>
-                          )}
-                        </div>
+                        <RowActions
+                          onEdit={canUpdate ? () => handleEdit(eh) : undefined}
+                          onDelete={canDelete ? () => handleDelete(eh.id) : undefined}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -418,7 +394,7 @@ export default function ExpenseHeadPage() {
                         <div className="flex flex-col items-center gap-2">
                           <span
                             className="flex h-12 w-12 items-center justify-center rounded-full"
-                            style={{ backgroundColor: "#1ec2bc1a", color: PRIMARY }}
+                            style={{ backgroundColor: "#1ec2bc1a", color: "#1ec2bc" }}
                           >
                             <GridIcon className="h-6 w-6" />
                           </span>
@@ -432,35 +408,13 @@ export default function ExpenseHeadPage() {
             )}
           </div>
 
-          {meta.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 px-5 py-3 text-[12px] text-slate-500 dark:text-slate-400">
-              <span>
-                Page {meta.page} of {meta.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={meta.page <= 1}
-                  onClick={() =>
-                    dispatch(fetchExpenseHeads({ page: meta.page - 1, limit: meta.limit }))
-                  }
-                  className="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-                >
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  disabled={meta.page >= meta.totalPages}
-                  onClick={() =>
-                    dispatch(fetchExpenseHeads({ page: meta.page + 1, limit: meta.limit }))
-                  }
-                  className="rounded-md border border-slate-200 dark:border-slate-700 px-2.5 py-1 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            page={meta.page}
+            totalPages={meta.totalPages}
+            onChange={(newPage) =>
+              dispatch(fetchExpenseHeads({ page: newPage, limit: meta.limit }))
+            }
+          />
         </div>
       </div>
     </PageShell>

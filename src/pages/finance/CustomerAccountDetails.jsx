@@ -77,6 +77,7 @@ const bookingPayments = useMemo(
 
 
 
+
   const [paymentSearch, setPaymentSearch] = useState("");
   const [salesTab, setSalesTab] = useState("sales");
   const [salesSearch, setSalesSearch] = useState("");
@@ -97,6 +98,7 @@ const loadAll = () => {
   dispatch(fetchCustomerLedger(id));
   dispatch(fetchCustomerPayments(id));
   dispatch(fetchAllBookingPayments());
+  dispatch(fetchSales({ customerId: id }));
 };
   const setActiveTab = (tab) => setSearchParams(tab === "overview" ? {} : { tab });
 
@@ -147,6 +149,7 @@ const loadAll = () => {
     };
   }, [invoices, bookings, allPayments, salesPayments, customer]);
 
+   
   const timelineEvents = useMemo(
     () =>
       buildTimelineEvents({

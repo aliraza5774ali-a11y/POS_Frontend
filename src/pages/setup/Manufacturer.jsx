@@ -9,10 +9,12 @@ import {
   SectionHeader,
   TableState,
   StatusChip,
-  ActionButton,
   StatusAlert,
 } from "../../components/layout/PageShell.jsx";
-import { MdRefresh, MdEdit, MdDeleteOutline } from "react-icons/md";
+import { MdRefresh } from "react-icons/md";
+import Button from "../../components/ui/Button.jsx";
+import Toggle from "../../components/ui/Toggle.jsx";
+import { RowActions } from "../../components/ui/DataTable.jsx";
 import { confirmAction } from "../../components/ui/ConfimDialog.jsx";
 import usePermissions from "../../hooks/usePermissions"; // adjust path if different
 import {
@@ -31,43 +33,7 @@ const PERMISSIONS = {
   PRINT: "ACCESS.MANUFACTURERS.PRINT",
 };
 
-/**
- * PageShell doesn't export a Toggle, so this is a small local one that
- * matches the same visual language (teal accent, rounded pill switch).
- */
-function Toggle({ enabled, onChange, label, description }) {
-  return (
-    <label className="flex items-center justify-between gap-3 py-1">
-      <span className="min-w-0">
-        {label && (
-          <span className="block text-[12.5px] font-medium text-slate-700 dark:text-slate-200">
-            {label}
-          </span>
-        )}
-        {description && (
-          <span className="block text-[11px] text-slate-400 dark:text-slate-500">
-            {description}
-          </span>
-        )}
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={enabled}
-        onClick={() => onChange(!enabled)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          enabled ? "bg-teal-500" : "bg-slate-200 dark:bg-slate-700"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-            enabled ? "translate-x-4" : "translate-x-0.5"
-          }`}
-        />
-      </button>
-    </label>
-  );
-}
+
 
 const sectionStyles = {
   emerald: {
@@ -419,20 +385,10 @@ export default function Manufacturers() {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 pt-4">
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex min-w-[100px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
+              <Button type="button" variant="secondary" onClick={resetForm}>Cancel</Button>
+              <Button type="submit" variant="primary" disabled={saving}>
                 {saving ? "Saving..." : editId ? "Update" : "Save"}
-              </button>
+              </Button>
             </div>
           </form>
         </Card>
@@ -444,12 +400,9 @@ export default function Manufacturers() {
             description={`${manufacturers.length} manufacturers registered`}
             icon={<FactoryIcon className="h-5 w-5" />}
             action={
-              <ActionButton
-                icon={<MdRefresh />}
-                label="Refresh"
-                variant="outline"
-                onClick={() => dispatch(fetchManufacturers())}
-              />
+              <Button variant="secondary" onClick={() => dispatch(fetchManufacturers())}>
+                <MdRefresh className="h-4 w-4" /> Refresh
+              </Button>
             }
           />
           {loading ? (
@@ -504,24 +457,10 @@ export default function Manufacturers() {
                       </td>
                       {(canUpdate || canDelete) && (
                         <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            {canUpdate && (
-                              <ActionButton
-                                icon={<MdEdit />}
-                                label="Edit"
-                                variant="outline"
-                                onClick={() => handleEdit(m)}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                icon={<MdDeleteOutline />}
-                                label="Delete"
-                                variant="danger"
-                                onClick={() => handleDelete(m.id)}
-                              />
-                            )}
-                          </div>
+                          <RowActions
+                            onEdit={canUpdate ? () => handleEdit(m) : undefined}
+                            onDelete={canDelete ? () => handleDelete(m.id) : undefined}
+                          />
                         </td>
                       )}
                     </motion.tr>

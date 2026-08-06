@@ -11,6 +11,7 @@ import {
   StatusAlert,
 } from '../../components/layout/PageShell.jsx'
 import { confirmAction } from '../../components/ui/ConfimDialog.jsx'
+import { RowActions } from '../../components/ui/DataTable.jsx'
 import { MdRefresh, MdEdit, MdDeleteOutline, MdPhoneIphone, MdPlace, MdPayments, MdMyLocation } from 'react-icons/md'
 import usePermissions from '../../hooks/usePermissions' // adjust path if different
 import {
@@ -452,30 +453,10 @@ export default function CustomerPage() {
                       </td>
                       {(canUpdate || canDelete) && (
                         <td className="px-5 py-3 text-right">
-                          <div className="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
-                            {canUpdate && (
-                              <ActionButton
-                                icon={<MdEdit />}
-                                label="Edit"
-                                variant="outline"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleEdit(c)
-                                }}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                icon={<MdDeleteOutline />}
-                                label="Delete"
-                                variant="danger"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleDelete(c.id)
-                                }}
-                              />
-                            )}
-                          </div>
+                          <RowActions
+                            onEdit={canUpdate ? (e) => { e?.stopPropagation(); handleEdit(c); } : undefined}
+                            onDelete={canDelete ? (e) => { e?.stopPropagation(); handleDelete(c.id); } : undefined}
+                          />
                         </td>
                       )}
                     </tr>

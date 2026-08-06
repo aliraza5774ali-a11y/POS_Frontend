@@ -6,7 +6,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchSuppliers } from "../../features/supplier/supplierSlice.js";
 import { fetchPurchases } from "../../features/purchase/purchaseSlice.js";
 
-const PRIMARY = "#1ec2bc";
 
 export default function SupplierAccountList() {
   const navigate = useNavigate();

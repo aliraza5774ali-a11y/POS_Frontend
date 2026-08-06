@@ -5,6 +5,12 @@ import { MdAdd, MdClose, MdInventory, MdRefresh, MdShoppingBag } from "react-ico
 import { Pencil, Trash2, Filter, X as XIcon } from "lucide-react";
 
 import usePermissions from "../../hooks/usePermissions"; // adjust path to match your project
+import Field from "../../components/ui/Field";
+import TextInput from "../../components/ui/TextInput";
+import DatePicker from "../../components/ui/DatePicker";
+import Button from "../../components/ui/Button";
+import SearchableSelect from "../../components/ui/SearchableSelect";
+import { TableShell, TableHeadRow, RowActions, TablePagination } from "../../components/ui/DataTable";
 
 import {
   fetchPurchases,
@@ -124,34 +130,7 @@ function SectionCard({ title, children }) {
   );
 }
 
-function Field({ label, required, className = "", children }) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-        {label} {required && <span className="text-rose-500">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function SelectInput({ value, onChange, options, placeholder, disabled }) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      disabled={disabled}
-      className="h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20 disabled:bg-slate-50 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:disabled:bg-slate-800/50 dark:disabled:text-slate-500 [color-scheme:light] dark:[color-scheme:dark]"
-    >
-      <option value="">{placeholder}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
-}
+const SelectInput = SearchableSelect;
 
 function StatusChip({ label, tone }) {
   const styles = {
@@ -247,7 +226,7 @@ export default function PurchasePage() {
     saving,
     error,
   } = useSelector((state) => state.purchases);
-
+const activePurchase = useSelector((state) => state.purchases.activePurchase);
   // Ready-made slices — adjust selector paths if your state shape differs
   const { items: SUPPLIERS = [] } = useSelector((state) => state.suppliers);
   const { items: CATEGORIES = [] } = useSelector((state) => state.categories);
@@ -385,17 +364,55 @@ useEffect(() => {
 
   function handleEdit(rec) {
     setEditId(rec.id);
-    setSupplierId(rec.supplier_id || "");
-    setBusinessUnitId(rec.business_unit_id || "");
-    setInvoiceNo(rec.invoice_no || "");
-    setDiscountAmount(rec.discount_amount || "");
-    setGivenAmount(rec.paid || "");
-    setPurchaseItems([createEmptyRow()]);
     setShowForm(true);
     // Fetches the full record (with line items) so the item rows can be
     // prefilled once your GET /purchases/:id endpoint returns them.
     dispatch(fetchPurchaseById(rec.id));
   }
+
+ useEffect(() => {
+  if (!activePurchase || !editId) return;
+
+  // Header fields
+  setSupplierId(String(activePurchase.supplier_id ?? ""));
+  setBusinessUnitId(String(activePurchase.business_unit_id ?? ""));
+  setInvoiceNo(activePurchase.invoice_no ?? "");
+  setDiscountAmount(String(activePurchase.discount_amount ?? ""));
+  setGivenAmount(String(activePurchase.paid ?? ""));
+
+  // Line items: match item_id against ITEMS from itemSlice
+  const mappedItems =
+    Array.isArray(activePurchase.items) && activePurchase.items.length
+      ? activePurchase.items.map((it) => {
+          const itemId = String(it.item_id ?? "");
+          const item = ITEMS.find((i) => String(i.id) === itemId);
+
+          const categoryId = item ? String(item.item_category_id ?? "") : "";
+          const purchasePrice = item
+            ? String(item.purchase_price ?? "")
+            : String(it.purchase_price ?? "");
+          const salePrice = item
+            ? String(item.sale_price ?? "")
+            : String(it.sale_price ?? "");
+          const quantity = Number(it.qty ?? 1);
+          const total =
+            Number(it.total ?? 0) ||
+            Number(purchasePrice || 0) * quantity;
+
+          return {
+            id: it.id ?? Date.now() + Math.random(),
+            category_id: categoryId,
+            item_id: itemId,
+            purchase_price: purchasePrice,
+            sale_price: salePrice,
+            quantity,
+            total,
+          };
+        })
+      : [createEmptyRow()];
+
+  setPurchaseItems(mappedItems);
+}, [activePurchase, editId, ITEMS]);
 
   function handleDelete(id) {
     dispatch(deletePurchase(id));
@@ -423,6 +440,8 @@ useEffect(() => {
         sale_price: Number(r.sale_price) || 0,
       })),
     };
+
+    
 
     if (editId) {
       dispatch(updatePurchase({ id: editId, payload }));
@@ -596,11 +615,12 @@ useEffect(() => {
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
                       <span className="flex-1 text-slate-500 dark:text-slate-400">Discount</span>
                       <input
-                        type="number"
-                        step="0.01"
-                        value={discountAmount}
-                        onChange={(e) => setDiscountAmount(e.target.value)}
-                        placeholder="0.00"
+  type="number"
+  step="0.01"
+  value={discountAmount}
+  onChange={(e) => setDiscountAmount(e.target.value)}
+  onWheel={(e) => e.target.blur()}
+  placeholder="0.00"
                         className="h-9 w-full rounded border border-slate-300 px-2 text-right text-[12px] text-slate-800 outline-none focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-32"
                       />
                     </div>
@@ -841,7 +861,9 @@ useEffect(() => {
                               <div className="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
                                 {canUpdate && (
                                   <button
-                                    onClick={() => handleEdit(s)}
+                                    onClick={() => {
+      handleEdit(s);
+    }}
                                     title="Edit purchase"
                                     className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-[#1ec2bc] hover:bg-[#1ec2bc]/5 hover:text-[#149490] dark:border-slate-700 dark:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-[#4dd4cf]"
                                   >

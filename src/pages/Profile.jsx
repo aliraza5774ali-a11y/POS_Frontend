@@ -22,9 +22,9 @@ import {
 function SectionCard({ title, icon: Icon, children, subtitle }) {
   return (
     <div className="rounded-[28px] border border-white/60 dark:border-white/10 bg-white/75 dark:bg-slate-950/55 backdrop-blur-xl shadow-[0_20px_80px_-25px_rgba(15,23,42,0.28)] overflow-hidden transition-all duration-300">
-      <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 bg-gradient-to-r from-teal-500/10 via-emerald-500/5 to-cyan-500/10">
+      <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 bg-[#1ec2bc]/10">
         <div className="flex items-start gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 text-white shadow-lg shadow-teal-500/20 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-2xl bg-[#1ec2bc] text-white shadow-lg shadow-[#1ec2bc]/20 flex items-center justify-center">
             <Icon className="text-[20px]" />
           </div>
           <div>
@@ -67,7 +67,7 @@ function InputField({
         className={`w-full h-12 rounded-2xl border px-4 text-[14px] outline-none transition-all duration-200 ${
           disabled
             ? "bg-slate-50/80 dark:bg-slate-900/70 border-slate-200/70 dark:border-white/10 text-slate-400 cursor-not-allowed"
-            : "bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-teal-400 focus:ring-4 focus:ring-teal-500/10 focus:-translate-y-0.5"
+            : "bg-white/90 dark:bg-slate-900/90 border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#1ec2bc] focus:ring-4 focus:ring-[#1ec2bc]/10 focus:-translate-y-0.5"
         }`}
       />
     </div>
@@ -212,17 +212,17 @@ export default function Profile() {
     <PageShell
       title="My Profile"
       description="Manage your account information and security"
-      accent="from-teal-600 via-emerald-600 to-cyan-700"
+      accent="from-[#1ec2bc] via-[#1ec2bc] to-[#1ec2bc]"
     >
-      <div className="min-h-[calc(100vh-120px)] bg-[radial-gradient(circle_at_top_left,_rgba(20,184,166,0.12),_transparent_30%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.10),_transparent_28%),linear-gradient(to_bottom,_rgba(248,250,252,0.7),_rgba(241,245,249,0.95))] dark:bg-[radial-gradient(circle_at_top_left,_rgba(45,212,191,0.12),_transparent_30%),radial-gradient(circle_at_top_right,_rgba(34,197,94,0.10),_transparent_28%),linear-gradient(to_bottom,_rgba(2,6,23,0.9),_rgba(15,23,42,1))]">
+      <div className="min-h-[calc(100vh-120px)] ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
           <div className="rounded-[32px] border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-950/55 backdrop-blur-xl shadow-[0_24px_100px_-30px_rgba(15,23,42,0.3)] overflow-hidden">
-            <div className="h-32 sm:h-40 bg-gradient-to-r from-teal-500 via-emerald-500 to-cyan-500 relative" />
+            <div className="h-32 sm:h-40 bg-[#1ec2bc] relative" />
             <div className="px-6 sm:px-8 pb-6 relative">
               <div className="flex flex-col sm:flex-row sm:items-end gap-5 -mt-10 sm:-mt-12">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[28px] bg-gradient-to-br from-teal-500 to-emerald-500 p-[3px] shadow-[0_24px_50px_-15px_rgba(20,184,166,0.45)]">
-                  <div className="w-full h-full rounded-[25px] bg-slate-950/90 flex items-center justify-center border border-white/10">
-                    <span className="text-white text-3xl font-bold tracking-tight">
+                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[28px] bg-[#1ec2bc] p-[3px] shadow-[0_24px_50px_-15px_rgba(30,194,188,0.45)]">
+                  <div className="w-full h-full rounded-[25px] bg-white flex items-center justify-center border border-slate-100">
+                    <span className="text-[#1ec2bc] text-3xl font-bold tracking-tight">
                       {initials}
                     </span>
                   </div>
@@ -248,7 +248,7 @@ export default function Profile() {
                           key={i}
                           className="flex items-center gap-2 rounded-full border border-white/70 dark:border-white/10 bg-white/70 dark:bg-white/5 px-4 py-2 shadow-sm backdrop-blur-md"
                         >
-                          <pill.icon className="text-teal-500 text-[15px]" />
+                          <pill.icon className="text-[#1ec2bc] text-[15px]" />
                           <span className="text-[12px] font-medium text-slate-600 dark:text-slate-300">
                             {pill.label}
                           </span>
@@ -307,7 +307,7 @@ export default function Profile() {
                     <button
                       type="submit"
                       disabled={updateProfileStatus === "loading"}
-                      className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-sm font-semibold text-white shadow-lg shadow-teal-500/20 disabled:opacity-60"
+                      className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#1ec2bc] text-sm font-semibold text-white shadow-lg shadow-[#1ec2bc]/20 disabled:opacity-60"
                     >
                       <MdSave className="text-base" />
                       {updateProfileStatus === "loading" ? "Saving..." : "Save Changes"}
@@ -317,7 +317,7 @@ export default function Profile() {
                   <button
                     type="button"
                     onClick={() => setEditingInfo(true)}
-                    className="flex items-center gap-2 px-5 py-3 rounded-2xl border border-teal-200 dark:border-teal-500/20 bg-teal-50/80 dark:bg-teal-500/10 text-sm font-semibold text-teal-700 dark:text-teal-300"
+                    className="flex items-center gap-2 px-5 py-3 rounded-2xl border border-[#1ec2bc]/30 dark:border-[#1ec2bc]/20 bg-[#1ec2bc]/10 dark:bg-[#1ec2bc]/10 text-sm font-semibold text-[#0f9c96] dark:text-[#1ec2bc]"
                   >
                     <MdEdit className="text-base" /> Edit Profile
                   </button>

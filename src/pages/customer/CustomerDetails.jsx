@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { Card, PageShell, SectionHeader, ActionButton } from '../../components/layout/PageShell.jsx'
+import { Card, PageShell, SectionHeader } from '../../components/layout/PageShell.jsx'
+import Button from '../../components/ui/Button.jsx'
 import { MdArrowBack, MdEdit } from 'react-icons/md'
 import usePermissions from '../../hooks/usePermissions' // adjust path if different
 import {
@@ -80,12 +81,9 @@ export default function CustomerDetails() {
                 title={customer.customer_name}
                 description={`Customer #${customer.id}`}
                 action={
-                  <ActionButton
-                    icon={<MdEdit />}
-                    label="Edit in list"
-                    variant="outline"
-                    onClick={() => navigate('/customers')}
-                  />
+                  <Button variant="secondary" onClick={() => navigate('/customers')}>
+                    <MdEdit className="h-4 w-4" /> Edit in list
+                  </Button>
                 }
               />
 

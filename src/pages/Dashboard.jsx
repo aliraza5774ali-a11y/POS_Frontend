@@ -1,13 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import {
-  BarChart,
+  ComposedChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
   PieChart,
   Pie,
@@ -20,8 +22,11 @@ import {
   MdMonetizationOn,
   MdCalendarToday,
   MdOpenInNew,
+  MdArrowUpward,
+  MdArrowDownward,
 } from "react-icons/md";
 import { fetchDashboard, clearDashboardError } from "../features/dashboard/dashboardSlice";
+import SearchableSelect from "../components/ui/SearchableSelect";
 
 const formatCurrency = (v) =>
   new Intl.NumberFormat("en-PK", {
@@ -39,12 +44,14 @@ const formatDate = (d) =>
       })
     : "—";
 
+// trendKey points at an optional `${key}Trend` percentage field on `stats`
+// (e.g. stats.totalSalesTrend). Falls back to no indicator if absent.
 const STAT_META = [
-  { key: "totalCustomers", label: "Customers", icon: MdPeople, isCurrency: false },
-  { key: "totalProducts", label: "Products", icon: MdInventory, isCurrency: false },
-  { key: "totalStaff", label: "Staff", icon: MdBadge, isCurrency: false },
-  { key: "totalSales", label: "Total Sales", icon: MdMonetizationOn, isCurrency: true },
-  { key: "totalBookings", label: "Bookings", icon: MdCalendarToday, isCurrency: false },
+  { key: "totalCustomers", trendKey: "totalCustomersTrend", label: "Customers", icon: MdPeople, isCurrency: false },
+  { key: "totalProducts", trendKey: "totalProductsTrend", label: "Products", icon: MdInventory, isCurrency: false },
+  { key: "totalStaff", trendKey: "totalStaffTrend", label: "Staff", icon: MdBadge, isCurrency: false },
+  { key: "totalSales", trendKey: "totalSalesTrend", label: "Total Sales", icon: MdMonetizationOn, isCurrency: true },
+  { key: "totalBookings", trendKey: "totalBookingsTrend", label: "Bookings", icon: MdCalendarToday, isCurrency: false },
 ];
 
 const statusStyles = {
@@ -53,13 +60,21 @@ const statusStyles = {
   Rejected: "bg-rose-50 text-rose-600",
 };
 
-// ---- Design system pieces (same visual language as the POS dashboard) ----
+const PERIOD_OPTIONS = [
+  { value: "this_month", label: "This Month" },
+  { value: "last_month", label: "Last Month" },
+  { value: "this_year", label: "This Year" },
+  { value: "last_year", label: "Last Year" },
+  { value: "all_time", label: "All Time" },
+];
+
+// ---- Design system pieces (compact spacing, same visual language) ----
 
 function Card({ title, subtitle, action, children, className = "" }) {
   return (
-    <div className={`rounded-2xl border border-slate-100 bg-white p-5 ${className}`}>
+    <div className={`rounded-xl border border-slate-100 bg-white p-3.5 ${className}`}>
       {(title || action) && (
-        <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             {title && <h2 className="text-sm font-semibold text-slate-800">{title}</h2>}
             {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
@@ -72,15 +87,34 @@ function Card({ title, subtitle, action, children, className = "" }) {
   );
 }
 
-function StatCard({ label, value, icon: Icon, isCurrency }) {
+function TrendBadge({ value }) {
+  if (value == null || Number.isNaN(Number(value))) return null;
+  const num = Number(value);
+  const isUp = num >= 0;
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-4">
-      <div className="mb-3 flex h-7 w-7 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-        <Icon className="text-sm" />
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+        isUp ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
+      }`}
+    >
+      {isUp ? <MdArrowUpward className="text-[10px]" /> : <MdArrowDownward className="text-[10px]" />}
+      {Math.abs(num).toFixed(1)}%
+    </span>
+  );
+}
+
+function StatCard({ label, value, icon: Icon, isCurrency, trend }) {
+  return (
+    <div className="group rounded-xl border border-slate-100 bg-white p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-md hover:shadow-slate-200/60">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-50 text-slate-400 transition-colors group-hover:bg-teal-50 group-hover:text-teal-500">
+          <Icon className="text-sm" />
+        </div>
+        <TrendBadge value={trend} />
       </div>
       <p className="text-sm text-slate-500">{label}</p>
-      <div className="mt-1">
-        <span className="text-2xl font-semibold text-slate-800">
+      <div className="mt-0.5">
+        <span className="text-xl font-semibold text-slate-800">
           {isCurrency ? formatCurrency(value) : (value ?? 0).toLocaleString()}
         </span>
       </div>
@@ -116,15 +150,15 @@ function RecordsTable({ title, subtitle, columns, rows }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-sm">
           <thead>
-            <tr className="text-xs uppercase tracking-wide text-slate-400">
+            <tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
               {columns.map((c) => (
-                <th key={c.key} className={`pb-3 font-medium ${c.align === "right" ? "text-right" : ""}`}>
+                <th key={c.key} className={`pb-2.5 font-medium ${c.align === "right" ? "text-right" : ""}`}>
                   {c.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-slate-100">
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="py-6 text-center text-xs text-slate-400">
@@ -135,7 +169,7 @@ function RecordsTable({ title, subtitle, columns, rows }) {
               rows.map((row) => (
                 <tr key={row.key} className="text-slate-600">
                   {columns.map((c) => (
-                    <td key={c.key} className={`py-3 ${c.align === "right" ? "text-right" : ""}`}>
+                    <td key={c.key} className={`py-2.5 ${c.align === "right" ? "text-right" : ""}`}>
                       {c.render(row)}
                     </td>
                   ))}
@@ -146,6 +180,20 @@ function RecordsTable({ title, subtitle, columns, rows }) {
         </table>
       </div>
     </Card>
+  );
+}
+
+function PeriodFilter({ value, onChange, className = "" }) {
+  return (
+    <div className={`w-full sm:w-40 ${className}`}>
+      <SearchableSelect
+        label=""
+        value={value}
+        onChange={onChange}
+        options={PERIOD_OPTIONS}
+        placeholder="This Month"
+      />
+    </div>
   );
 }
 
@@ -161,9 +209,27 @@ export default function Dashboard() {
     error,
   } = useSelector((state) => state.dashboard);
 
+  // Global filter applied to every dashboard section. Section-level
+  // overrides (kpiPeriod / chartPeriod / etc.) fall back to this.
+  const [period, setPeriod] = useState("this_month");
+  const [kpiPeriod, setKpiPeriod] = useState(null);
+  const [chartPeriod, setChartPeriod] = useState(null);
+  const [bookingsPeriod, setBookingsPeriod] = useState(null);
+  const [salesTablePeriod, setSalesTablePeriod] = useState(null);
+
+  const effectivePeriod = {
+    kpi: kpiPeriod ?? period,
+    chart: chartPeriod ?? period,
+    bookings: bookingsPeriod ?? period,
+    salesTable: salesTablePeriod ?? period,
+  };
+
+  // ASSUMPTION: fetchDashboard accepts a { period } param and the backend
+  // filters stats/chart/tables by it. If your thunk signature differs,
+  // adjust this call (and the slice) accordingly.
   useEffect(() => {
-    dispatch(fetchDashboard());
-  }, [dispatch]);
+    dispatch(fetchDashboard({ period }));
+  }, [dispatch, period]);
 
   useEffect(() => {
     if (error) {
@@ -172,11 +238,15 @@ export default function Dashboard() {
     }
   }, [error, dispatch]);
 
-  const pieData = [
-    { name: "Pending", value: orderStatus.pending, color: "#F59E0B" },
-    { name: "Completed", value: orderStatus.completed, color: "#10B981" },
-    { name: "Rejected", value: orderStatus.rejected, color: "#F43F5E" },
-  ].filter((d) => d.value > 0);
+  const pieData = useMemo(
+    () =>
+      [
+        { name: "Pending", value: orderStatus.pending, color: "#F59E0B" },
+        { name: "Completed", value: orderStatus.completed, color: "#10B981" },
+        { name: "Rejected", value: orderStatus.rejected, color: "#F43F5E" },
+      ].filter((d) => d.value > 0),
+    [orderStatus],
+  );
 
   const bookingColumns = [
     {
@@ -246,33 +316,45 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen w-full bg-slate-50 text-slate-900">
-      <main className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-screen-2xl space-y-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-xl font-semibold text-slate-800 sm:text-2xl">Dashboard</h1>
+            <p className="text-sm text-slate-400">Overview of your business performance and key metrics</p>
+          </div>
+          {/* Global filter — drives every section unless a section overrides it below */}
+          <PeriodFilter value={period} onChange={setPeriod} />
+        </div>
+
         <div>
-          <h1 className="text-xl font-semibold text-slate-800 sm:text-2xl">Dashboard</h1>
-          <p className="text-sm text-slate-400">Overview of your business performance and key metrics</p>
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Key metrics</h3>
+            <PeriodFilter value={effectivePeriod.kpi} onChange={setKpiPeriod} className="w-36" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {STAT_META.map((s) => (
+              <StatCard
+                key={s.key}
+                label={s.label}
+                value={stats[s.key]}
+                icon={s.icon}
+                isCurrency={s.isCurrency}
+                trend={stats[s.trendKey]}
+              />
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
-          {STAT_META.map((s) => (
-            <StatCard
-              key={s.key}
-              label={s.label}
-              value={stats[s.key]}
-              icon={s.icon}
-              isCurrency={s.isCurrency}
-            />
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card
             title="Sales Overview"
-            subtitle="Sales vs Purchases — last 7 days"
+            subtitle="Sales vs Expenses"
             className="lg:col-span-2"
+            action={<PeriodFilter value={effectivePeriod.chart} onChange={setChartPeriod} className="w-36" />}
           >
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={salesChartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                <ComposedChart data={salesChartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
                   <YAxis
@@ -282,22 +364,36 @@ export default function Dashboard() {
                     tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
                   />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(67, 56, 202, 0.06)" }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="Sales" fill="#4338CA" radius={[4, 4, 0, 0]} maxBarSize={28} />
                   <Bar dataKey="Expenses" fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                </BarChart>
+                  <Line
+                    type="monotone"
+                    dataKey="Sales"
+                    name="Sales Trend"
+                    stroke="#0EA5A0"
+                    strokeWidth={2}
+                    dot={{ r: 3, fill: "#0EA5A0" }}
+                    activeDot={{ r: 5 }}
+                  />
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           </Card>
 
-          <Card title="Booking Distribution" subtitle="Status breakdown of advance orders">
-            <ResponsiveContainer width="100%" height={180}>
+          <Card
+            title="Booking Distribution"
+            subtitle="Status breakdown of advance orders"
+            action={<PeriodFilter value={effectivePeriod.bookings} onChange={setBookingsPeriod} className="w-32" />}
+          >
+            <ResponsiveContainer width="100%" height={170}>
               <PieChart>
                 <Pie
                   data={pieData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={45}
-                  outerRadius={72}
+                  innerRadius={42}
+                  outerRadius={68}
                   paddingAngle={3}
                   dataKey="value"
                   strokeWidth={0}
@@ -318,7 +414,7 @@ export default function Dashboard() {
                 { label: "Completed", count: orderStatus.completed, dot: "bg-emerald-400", text: "text-emerald-600", bg: "bg-emerald-50" },
                 { label: "Rejected", count: orderStatus.rejected, dot: "bg-rose-400", text: "text-rose-600", bg: "bg-rose-50" },
               ].map((s) => (
-                <div key={s.label} className={`${s.bg} rounded-xl p-2.5 text-center`}>
+                <div key={s.label} className={`${s.bg} rounded-lg p-2 text-center`}>
                   <div className="mb-1 flex items-center justify-center gap-1">
                     <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
                     <p className={`text-[10px] font-semibold ${s.text}`}>{s.label}</p>
@@ -330,19 +426,24 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <RecordsTable
-            title="Recent Bookings"
-            subtitle="Latest customer bookings"
-            columns={bookingColumns}
-            rows={recentBookings.map((b) => ({ ...b, key: b.id }))}
-          />
-          <RecordsTable
-            title="Recent Sales"
-            subtitle="Latest sales invoices"
-            columns={salesColumns}
-            rows={recentSales.map((s) => ({ ...s, key: s.id }))}
-          />
+        <div>
+          <div className="mb-2 flex items-center justify-end">
+            <PeriodFilter value={effectivePeriod.salesTable} onChange={setSalesTablePeriod} className="w-36" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <RecordsTable
+              title="Recent Bookings"
+              subtitle="Latest customer bookings"
+              columns={bookingColumns}
+              rows={recentBookings.map((b) => ({ ...b, key: b.id }))}
+            />
+            <RecordsTable
+              title="Recent Sales"
+              subtitle="Latest sales invoices"
+              columns={salesColumns}
+              rows={recentSales.map((s) => ({ ...s, key: s.id }))}
+            />
+          </div>
         </div>
       </main>
     </div>

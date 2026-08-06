@@ -157,5 +157,12 @@ const businessUnitSlice = createSlice({
   },
 });
 
+// ── Selectors ───────────────────────────────────────────────────────────
+
+export const selectBusinessUnits = (state) => state.businessUnits.items;
+export const selectBusinessUnitLoading = (state) => state.businessUnits.loading;
+export const selectBusinessUnitSaving = (state) => state.businessUnits.saving;
+export const selectBusinessUnitError = (state) => state.businessUnits.error;
+
 export const { clearError } = businessUnitSlice.actions;
 export default businessUnitSlice.reducer;

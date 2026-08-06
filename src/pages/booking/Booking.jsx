@@ -29,12 +29,25 @@ import { fetchItems } from "../../features/items/itemsSlice";
 import { fetchCategories } from "../../features/category/categorySlice";
 import { fetchBusinessUnits } from "../../features/businessUnit/businessUnitSlice";
 import usePermissions from "../../hooks/usePermissions";
+import Field from "../../components/ui/Field";
+import TextInput from "../../components/ui/TextInput";
+import DatePicker from "../../components/ui/DatePicker";
+import Button from "../../components/ui/Button";
+import SearchableSelect from "../../components/ui/SearchableSelect";
+import { TableShell, TableHeadRow, RowActions, TablePagination } from "../../components/ui/DataTable";
 
 const PRIMARY = "#1ec2bc";
 const PRIMARY_HOVER = "#18a29d";
 
 function createEmptyRow() {
   return { id: Date.now() + Math.random(), category_id: "", item_id: "", price: "", quantity: 1, total: 0 };
+}
+
+function getCurrentDateTime() {
+  const now = new Date();
+  const date = now.toISOString().split("T")[0];
+  const time = now.toTimeString().slice(0, 5); // "HH:MM"
+  return { date, time };
 }
 
 function Card({ title, subtitle, action, children, className = "" }) {
@@ -68,34 +81,7 @@ function SectionCard({ title, children }) {
   );
 }
 
-function Field({ label, required, className = "", children }) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 block text-[11px] font-medium text-slate-500">
-        {label} {required && <span className="text-rose-500">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function SelectInput({ value, onChange, options, placeholder, disabled }) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      disabled={disabled}
-      className="h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-[11px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20 disabled:bg-slate-50 disabled:text-slate-400 [color-scheme:light]"
-    >
-      <option value="">{placeholder}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-  );
-}
+const SelectInput = SearchableSelect;
 
 function StatusChip({ label, tone }) {
   const styles = {
@@ -177,8 +163,8 @@ export default function Bookings() {
   const [customerName, setCustomerName] = useState("");
   const [customerId, setCustomerId] = useState(null);
   const [businessUnitId, setBusinessUnitId] = useState("");
-  const [bookingDate, setBookingDate] = useState("");
-  const [bookingTime, setBookingTime] = useState("");
+  const [bookingDate, setBookingDate] = useState(() => getCurrentDateTime().date);
+const [bookingTime, setBookingTime] = useState(() => getCurrentDateTime().time);
   const [invoiceItems, setInvoiceItems] = useState([createEmptyRow()]);
   const [discount, setDiscount] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -267,18 +253,19 @@ export default function Bookings() {
   };
 
   const resetForm = () => {
-    setEditId(null);
-    setMobileNumber("");
-    setCustomerName("");
-    setCustomerId(null);
-    setBusinessUnitId("");
-    setBookingDate("");
-    setBookingTime("");
-    setInvoiceItems([createEmptyRow()]);
-    setDiscount("");
-    setGivenAmount("");
-    dispatch(clearPayments());
-  };
+  setEditId(null);
+  setMobileNumber("");
+  setCustomerName("");
+  setCustomerId(null);
+  setBusinessUnitId("");
+  const { date, time } = getCurrentDateTime();
+  setBookingDate(date);
+  setBookingTime(time);
+  setInvoiceItems([createEmptyRow()]);
+  setDiscount("");
+  setGivenAmount("");
+  dispatch(clearPayments());
+};
 
   const handleSubmit = (e) => {
     e.preventDefault();

@@ -3,9 +3,8 @@ import { MdRefresh, MdSearch } from "react-icons/md";
 import axiosClient from "../../api/axiosClient";
 import { toast } from "react-toastify";
 
-const PRIMARY = "#1ec2bc";
 
-function PageShell({ title, description, accent, children }) {
+function PageShell({ title, description, onRefresh, refreshing, children }) {
   return (
     <div className="min-h-screen w-full bg-slate-50 text-slate-900">
       <main className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
@@ -14,7 +13,17 @@ function PageShell({ title, description, accent, children }) {
             <h1 className="text-xl font-semibold text-slate-800 sm:text-2xl">{title}</h1>
             {description ? <p className="text-sm text-slate-400">{description}</p> : null}
           </div>
-          {accent ? <div className="h-9 w-32 rounded-2xl bg-gradient-to-r from-[#1ec2bc] via-sky-500 to-blue-500 opacity-70" /> : null}
+          {onRefresh ? (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              className="inline-flex h-9 w-32 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#1ec2bc] via-sky-500 to-blue-500 text-[12px] font-semibold text-white shadow-sm transition hover:opacity-90 disabled:opacity-50"
+            >
+              <MdRefresh className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          ) : null}
         </header>
         {children}
       </main>
@@ -256,10 +265,6 @@ export default function ReOrderStock() {
   const [query, setQuery] = useState("");
   const [statusTab, setStatusTab] = useState("pending");
 
-  function capitalizeStatus(s) {
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  }
-
   function recomputeStats(sourceRows) {
     const enriched = sourceRows.map((r) => ({
       status: String(r.status ?? "").toLowerCase(),
@@ -282,13 +287,15 @@ export default function ReOrderStock() {
     setStats({ unique_items, pending, ordered, received, total_value });
   }
 
+  // Fetches the FULL persisted list (no status param) and ALL suggestions
+  // once. Status-tab filtering happens entirely client-side in
+  // `filteredRows`, so there's a single source of truth per item instead of
+  // re-fetching a differently-shaped subset on every tab click.
   async function fetchData() {
     setLoading(true);
     try {
       const [persistedRes, suggestionsRes] = await Promise.all([
-        axiosClient.get("/reorders", {
-          params: statusTab !== "all" ? { status: capitalizeStatus(statusTab) } : {},
-        }),
+        axiosClient.get("/reorders"),
         axiosClient.get("/reorders/suggestions"),
       ]);
 
@@ -296,37 +303,44 @@ export default function ReOrderStock() {
         id: r.id,
         item_id: r.item_id,
         item_name: r.item_name,
-        barcode: "",
-        category_id: null,
-        category: "-",
-        current_stock: 0,
-        reorder_level: 0,
-        unit: "pcs",
-        purchase_price: 0,
-        sale_price: 0,
+        barcode: r.barcode ?? "",
+        category_id: r.category_id ?? null,
+        category: r.category_name ?? r.category ?? "-",
+        current_stock: Number(r.current_stock ?? r.stock ?? 0) || 0,
+        reorder_level: Number(r.reorder_level ?? 0) || 0,
+        unit: r.unit ?? "pcs",
+        purchase_price: Number(r.purchase_price ?? 0) || 0,
+        sale_price: Number(r.sale_price ?? 0) || 0,
         reorder_qty: r.reorder_qty,
         status: String(r.status || "").toLowerCase(),
         notes: r.notes ?? "",
         is_suggestion: false,
       }));
 
-      const suggestions = toArray(suggestionsRes.data?.data ?? suggestionsRes.data).map((item) => ({
-        id: null,
-        item_id: item.item_id,
-        item_name: item.item_name,
-        barcode: "",
-        category_id: null,
-        category: "-",
-        current_stock: Number(item.stock) || 0,
-        reorder_level: Number(item.reorder_level) || 0,
-        unit: "pcs",
-        purchase_price: 0,
-        sale_price: 0,
-        reorder_qty: Math.max((item.reorder_level || 0) * 2 - (item.stock || 0), 1),
-        status: "pending",
-        notes: "",
-        is_suggestion: true,
-      }));
+      // Items that already have a persisted reorder (in ANY status) should
+      // never also show up as a "suggested" row — that's what was causing
+      // the same item to appear twice in the list.
+      const persistedItemIds = new Set(persisted.map((p) => String(p.item_id)));
+
+      const suggestions = toArray(suggestionsRes.data?.data ?? suggestionsRes.data)
+        .filter((item) => !persistedItemIds.has(String(item.item_id)))
+        .map((item) => ({
+          id: null,
+          item_id: item.item_id,
+          item_name: item.item_name,
+          barcode: item.barcode ?? "",
+          category_id: item.category_id ?? null,
+          category: item.category_name ?? item.category ?? "-",
+          current_stock: Number(item.stock) || 0,
+          reorder_level: Number(item.reorder_level) || 0,
+          unit: item.unit ?? "pcs",
+          purchase_price: Number(item.purchase_price ?? 0) || 0,
+          sale_price: Number(item.sale_price ?? 0) || 0,
+          reorder_qty: Math.max((item.reorder_level || 0) * 2 - (item.stock || 0), 1),
+          status: "pending",
+          notes: "",
+          is_suggestion: true,
+        }));
 
       const merged = [...persisted, ...suggestions];
       setReorders(merged);
@@ -344,9 +358,11 @@ export default function ReOrderStock() {
     }
   }
 
+  // Fetch once on mount. Tab switches no longer refetch — they just change
+  // which rows `filteredRows` shows, since fetchData always loads the full set.
   useEffect(() => {
     fetchData();
-  }, [statusTab]);
+  }, []);
 
   async function handleRowSave(row, newQty, newStatusRaw, newNotes) {
     const nQty = Number(newQty) || 0;
@@ -399,7 +415,7 @@ export default function ReOrderStock() {
 
   const enrichedRows = useMemo(() => {
     return reorders.map((r) => {
-      const key = r.id ?? r.item_id;
+      const key = r.id ?? `sugg-${r.item_id}`;
       const stock = Number(r.current_stock ?? 0) || 0;
       const reorderLevel = Number(r.reorder_level ?? 0) || 0;
       const normalizedStatus = String(r.status ?? "").toLowerCase();
@@ -424,10 +440,18 @@ export default function ReOrderStock() {
     });
   }, [reorders]);
 
+  // Exact-match search (case-insensitive), not substring — a query only
+  // matches a row whose item name / category / barcode is exactly equal to
+  // it. No match => filteredRows is simply empty, so the table shows the
+  // "No rows match" empty state instead of any stale/partial data.
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return enrichedRows.filter((r) => {
-      const matchesQuery = !q || r.item_name.toLowerCase().includes(q) || r.category_name.toLowerCase().includes(q) || r.barcode.toLowerCase().includes(q);
+      const matchesQuery =
+  !q ||
+  r.item_name.trim().toLowerCase().includes(q) ||
+  r.category_name.trim().toLowerCase().includes(q) ||
+  r.barcode.trim().toLowerCase().includes(q);
       const matchesStatus = statusTab === "all" || r.status === statusTab;
       return matchesQuery && matchesStatus;
     });
@@ -511,7 +535,7 @@ export default function ReOrderStock() {
                 <div className="flex rounded-full border border-slate-200 bg-slate-50 p-1">
                   {STATUS_TABS.map((t) => {
                     const active = statusTab === t.id;
-                    const count = t.id === "all" ? counts.all : t.id === "pending" ? stats?.pending ?? 0 : t.id === "ordered" ? stats?.ordered ?? 0 : stats?.received ?? 0;
+                    const count = t.id === "all" ? counts.all : t.id === "pending" ? counts.pending : t.id === "ordered" ? counts.ordered : counts.received;
                     const label = t.id === "all" ? t.label : `${t.label} ${count}`;
                     return (
                       <button

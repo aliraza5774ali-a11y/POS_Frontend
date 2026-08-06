@@ -2,7 +2,6 @@ import React from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import usePermissions from "../../hooks/usePermissions.js";
 
-const PRIMARY = "#1ec2bc";
 
 const TABS = [
   { to: "groups", label: "Groups", permission: "ACCESS.GROUPS.READ" },

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
+import { useSidebar } from "./SidebarContext";
 import {
   MdHome,
   MdDashboard,
@@ -38,7 +39,7 @@ import {
 } from "react-icons/md";
 import usePermissions from "../../hooks/usePermissions";
 import { logout } from "../../features/auth/authSlice";
-import {SIDEBAR_CATALOG} from '../config/sidebarCatalog.js'
+import { SIDEBAR_CATALOG } from "../config/sidebarCatalog.js";
 
 // ── Icon name → component resolver ──────────────────────────
 const ICON_MAP = {
@@ -77,10 +78,6 @@ function pathMatchesItem(item, pathname) {
   return item.children?.some((c) => pathMatchesItem(c, pathname));
 }
 
-// ── Shared active/inactive style helpers ────────────────────
-// Active uses a solid left accent bar + a tinted fill that stays
-// legible in both themes (teal reads better on slate-900 than the
-// previous very-low-opacity primary tint, which looked washed out).
 const ACTIVE_ROW =
   "bg-teal-50 text-teal-700 font-medium border-l-2 border-teal-500 " +
   "dark:bg-teal-400/10 dark:text-teal-300 dark:border-teal-400";
@@ -118,13 +115,13 @@ function NestedDropdown({ item, openId, setOpenId }) {
     <div>
       <button
         onClick={() => setOpenId(isOpen ? null : item.id)}
-        className={`w-full flex items-center justify-between rounded-md pl-2 pr-2 py-1.5 text-[12.5px] transition-colors duration-150 ${
+        className={`w-full flex items-center justify-between rounded-md pl-2 pr-2 py-1.5 text-[13.5px] transition-colors duration-150 ${
           isActive ? ACTIVE_ROW : INACTIVE_ROW
         }`}
       >
         <div className="flex items-center gap-2">
           {Icon && (
-            <Icon className={`text-[15px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
+            <Icon className={`text-[16px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
           )}
           {item.label}
           <NavBadge badge={item.badge} />
@@ -143,12 +140,12 @@ function NestedDropdown({ item, openId, setOpenId }) {
                 key={child.path}
                 to={child.path}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition-colors duration-150 ${
+                  `flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors duration-150 ${
                     isActive ? ACTIVE_ROW : INACTIVE_ROW
                   }`
                 }
               >
-                {ChildIcon && <ChildIcon className="text-[13px] shrink-0" />}
+                {ChildIcon && <ChildIcon className="text-[14px] shrink-0" />}
                 {child.label}
                 <NavBadge badge={child.badge} />
               </NavLink>
@@ -187,17 +184,44 @@ function NestedChildren({ children, onNavigate }) {
         to={child.path}
         onClick={onNavigate}
         className={({ isActive }) =>
-          `flex items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] transition-colors duration-150 ${
+          `flex items-center gap-2 rounded-md px-2 py-1.5 text-[13.5px] transition-colors duration-150 ${
             isActive ? ACTIVE_ROW : INACTIVE_ROW
           }`
         }
       >
-        {ChildIcon && <ChildIcon className="text-[14px] shrink-0" />}
+        {ChildIcon && <ChildIcon className="text-[15px] shrink-0" />}
         {child.label}
         <NavBadge badge={child.badge} />
       </NavLink>
     );
   });
+}
+
+// ── Collapsed (icons-only) row — used when sidebar.collapsed is true ──
+function CollapsedItem({ item }) {
+  const location = useLocation();
+  const isActive = pathMatchesItem(item, location.pathname);
+  const Icon = resolveIcon(item.icon);
+  if (!Icon) return null;
+
+  // In collapsed mode, dropdown items just link to their first child
+  // (or do nothing if there's no path anywhere in the branch) since
+  // there's no room to render a flyout submenu here.
+  const target = item.path || item.children?.find((c) => c.path)?.path;
+
+  if (!target) return null;
+
+  return (
+    <NavLink
+      to={target}
+      title={item.label}
+      className={`flex items-center justify-center rounded-md p-2 transition-colors duration-150 ${
+        isActive ? ACTIVE_ROW : INACTIVE_ROW
+      }`}
+    >
+      <Icon className={`text-[18px] ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
+    </NavLink>
+  );
 }
 
 function SidebarItem({ item, openId, setOpenId, onNavigate }) {
@@ -212,7 +236,7 @@ function SidebarItem({ item, openId, setOpenId, onNavigate }) {
         to={item.path}
         onClick={onNavigate}
         className={({ isActive }) =>
-          `flex items-center gap-2 rounded-md pl-2 pr-2 py-1.5 text-[12.5px] transition-colors duration-150 ${
+          `flex items-center gap-2 rounded-md pl-2 pr-2 py-1.5 text-[13.5px] transition-colors duration-150 ${
             isActive ? ACTIVE_ROW : INACTIVE_ROW
           }`
         }
@@ -220,7 +244,7 @@ function SidebarItem({ item, openId, setOpenId, onNavigate }) {
         {({ isActive }) => (
           <>
             {Icon && (
-              <Icon className={`text-[15px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
+              <Icon className={`text-[16px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
             )}
             <span>{item.label}</span>
             <NavBadge badge={item.badge} />
@@ -234,13 +258,13 @@ function SidebarItem({ item, openId, setOpenId, onNavigate }) {
     <div>
       <button
         onClick={() => setOpenId(isOpen ? null : item.id)}
-        className={`w-full flex items-center justify-between rounded-md pl-2 pr-2 py-1.5 text-[12.5px] transition-colors duration-150 ${
+        className={`w-full flex items-center justify-between rounded-md pl-2 pr-2 py-1.5 text-[13.5px] transition-colors duration-150 ${
           isActive ? ACTIVE_ROW : INACTIVE_ROW
         }`}
       >
         <div className="flex items-center gap-2">
           {Icon && (
-            <Icon className={`text-[15px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
+            <Icon className={`text-[16px] shrink-0 ${isActive ? ACTIVE_ICON : INACTIVE_ICON}`} />
           )}
           <span>{item.label}</span>
           <NavBadge badge={item.badge} />
@@ -258,13 +282,14 @@ function SidebarItem({ item, openId, setOpenId, onNavigate }) {
     </div>
   );
 }
+
 function isVisible(item, can) {
   const ownAccess = !item.permission || can(item.permission);
   if (!item.children) return ownAccess;
   const anyChildVisible = item.children.some((child) => isVisible(child, can));
   return ownAccess || anyChildVisible;
 }
-// ── Recursively filter the catalog by permission ────────────
+
 function filterCatalog(items, can) {
   return items
     .filter((item) => isVisible(item, can))
@@ -276,7 +301,7 @@ function filterCatalog(items, can) {
     .filter((item) => !item.children || item.children.length > 0);
 }
 
-function SidebarContent({ onNavigate }) {
+function SidebarContent({ onNavigate, collapsed }) {
   const dispatch = useDispatch();
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
@@ -293,46 +318,52 @@ function SidebarContent({ onNavigate }) {
   });
 
   return (
-    <div className="relative z-30 flex h-screen max-h-screen w-64 max-w-[85vw] flex-col overflow-hidden border-r border-gray-200 bg-white transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900">
+    <div
+      className={`relative z-30 flex h-screen max-h-screen max-w-[85vw] flex-col overflow-hidden border-r border-gray-200 bg-white transition-[width] duration-200 dark:border-slate-800 dark:bg-slate-900 ${
+        collapsed ? "w-16" : "w-56"
+      }`}
+    >
       <div className="flex h-14 items-center justify-between border-b border-gray-200 px-3 shrink-0 transition-colors duration-300 dark:border-slate-800">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className={`flex items-center gap-2 min-w-0 ${collapsed ? "justify-center w-full" : ""}`}>
           <div className="w-7 h-7 bg-teal-500 rounded-md flex items-center justify-center shrink-0">
             <MdStorefront className="text-white text-[15px]" />
           </div>
-          <div className="truncate">
-            <h1 className="text-[13px] font-semibold text-gray-900 dark:text-white leading-tight">
-              POS System
-            </h1>
-            <p className="text-[9.5px] font-medium uppercase tracking-wide text-gray-400 dark:text-slate-500">
-              Management
-            </p>
-          </div>
+          {!collapsed && (
+            <div className="truncate">
+              <h1 className="text-[13px] font-semibold text-gray-900 dark:text-white leading-tight">
+                POS System
+              </h1>
+              <p className="text-[9.5px] font-medium uppercase tracking-wide text-gray-400 dark:text-slate-500">
+                Management
+              </p>
+            </div>
+          )}
         </div>
-        {/* <ThemeToggle /> */}
       </div>
 
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-        {filteredCatalog.map((item) => (
-          <SidebarItem
-            key={item.id}
-            item={item}
-            openId={openId}
-            setOpenId={setOpenId}
-            onNavigate={onNavigate}
-          />
-        ))}
+        {collapsed
+          ? filteredCatalog.map((item) => <CollapsedItem key={item.id} item={item} />)
+          : filteredCatalog.map((item) => (
+              <SidebarItem
+                key={item.id}
+                item={item}
+                openId={openId}
+                setOpenId={setOpenId}
+                onNavigate={onNavigate}
+              />
+            ))}
       </div>
-
-      {/* <div className="shrink-0 pt-1">
-        <PromoCard />
-      </div> */}
 
       <div className="mt-auto border-t border-gray-200 p-2 shrink-0 transition-colors duration-300 dark:border-slate-800">
         {user && (
-          <div className="flex items-center gap-1.5">
+          <div className={`flex items-center gap-1.5 ${collapsed ? "flex-col" : ""}`}>
             <NavLink
               to="/profile"
-              className="flex items-center gap-2 px-2 py-1.5 rounded-md flex-1 min-w-0 hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+              title={user.username || user.name}
+              className={`flex items-center gap-2 rounded-md hover:bg-gray-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer ${
+                collapsed ? "justify-center p-1.5" : "flex-1 min-w-0 px-2 py-1.5"
+              }`}
             >
               <div
                 className="rounded-full bg-teal-100 dark:bg-teal-400/15 flex items-center justify-center shrink-0"
@@ -340,14 +371,16 @@ function SidebarContent({ onNavigate }) {
               >
                 <MdPerson className="text-teal-600 dark:text-teal-300 text-[13px]" />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-medium text-gray-700 dark:text-slate-200 truncate">
-                  {user.username || user.name}
-                </p>
-                <p className="text-[10px] text-gray-400 dark:text-slate-500 truncate capitalize">
-                  {user.role || "User"}
-                </p>
-              </div>
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-medium text-gray-700 dark:text-slate-200 truncate">
+                    {user.username || user.name}
+                  </p>
+                  <p className="text-[10px] text-gray-400 dark:text-slate-500 truncate capitalize">
+                    {user.role || "User"}
+                  </p>
+                </div>
+              )}
             </NavLink>
 
             <button
@@ -368,6 +401,7 @@ const Sidebar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const overlayRef = useRef(null);
   const location = useLocation();
+  const { collapsed } = useSidebar();
 
   useEffect(() => {
     const timer = setTimeout(() => setMobileOpen(false), 0);
@@ -403,7 +437,7 @@ const Sidebar = () => {
 
       <div className="hidden h-screen shrink-0 lg:flex">
         <div className="sticky top-0 h-screen self-start">
-          <SidebarContent onNavigate={() => {}} />
+          <SidebarContent onNavigate={() => {}} collapsed={collapsed} />
         </div>
       </div>
 
@@ -426,7 +460,8 @@ const Sidebar = () => {
               transition={{ type: "tween", duration: 0.22, ease: "easeOut" }}
               className="relative z-10 flex h-full max-w-[85vw]"
             >
-              <SidebarContent onNavigate={() => setMobileOpen(false)} />
+              {/* Mobile drawer always shows the full (non-collapsed) sidebar */}
+              <SidebarContent onNavigate={() => setMobileOpen(false)} collapsed={false} />
               <button
                 onClick={() => setMobileOpen(false)}
                 className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 shadow-sm transition-colors hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"

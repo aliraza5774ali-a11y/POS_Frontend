@@ -11,6 +11,7 @@ import {
   ActionButton,
 } from "../../../components/layout/PageShell.jsx";
 import { confirmAction } from "../../../components/ui/ConfimDialog.jsx";
+import { RowActions } from "../../../components/ui/DataTable.jsx";
 import { MdLabel, MdRefresh, MdHistory, MdPrint } from "react-icons/md";
 import {
   fetchExpiryTags,
@@ -398,28 +399,11 @@ const canPrint = can("ACCESS.EXPIRY_TAGS.PRINT");
                             </span>
                           </div>
                         </td>
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2 text-right">
-                            {canUpdate && (
-                              <ActionButton
-                                label="Edit"
-                                tone="teal"
-                                onClick={() => handleEdit(t)}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                label="Delete"
-                                tone="rose"
-                                onClick={() => handleDelete(t.id)}
-                              />
-                            )}
-                            {!canUpdate && !canDelete && (
-                              <span className="text-[10px] text-slate-300 italic">
-                                No actions
-                              </span>
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-right">
+                          <RowActions
+                            onEdit={canUpdate ? () => handleEdit(t) : undefined}
+                            onDelete={canDelete ? () => handleDelete(t.id) : undefined}
+                          />
                         </td>
                       </motion.tr>
                     );

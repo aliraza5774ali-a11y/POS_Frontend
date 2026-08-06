@@ -4,6 +4,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { loginUser, clearError } from "../../features/auth/authSlice";
 import { MdVisibility, MdVisibilityOff, MdStorefront, MdArrowForward } from "react-icons/md";
 import loginVideo from "../../assets/videos/POSLOGIN.mp4";
+import Field from "../../components/ui/Field";
+import TextInput from "../../components/ui/TextInput";
+import Button from "../../components/ui/Button";
 
 export default function Login() {
   const [identifier, setIdentifier] = useState("");
@@ -64,43 +67,28 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             {/* Identifier */}
-            <div>
-              <label
-                htmlFor="identifier"
-                className="mb-1.5 block text-[12px] font-medium text-zinc-300"
-              >
-                Email or username
-              </label>
-              <input
+            <Field label="Email or username">
+              <TextInput
                 id="identifier"
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 autoComplete="username"
                 placeholder="name@company.com"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-[13.5px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15"
               />
-            </div>
+            </Field>
 
             {/* Password */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="text-[12px] font-medium text-zinc-300"
-                >
-                  Password
-                </label>
-              </div>
+            <Field label="Password">
               <div className="relative">
-                <input
+                <TextInput
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   placeholder="••••••••"
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2.5 pr-10 text-[13.5px] text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-primary-500 focus:ring-4 focus:ring-primary-500/15"
+                  className="pr-10"
                 />
                 <button
                   type="button"
@@ -115,12 +103,13 @@ export default function Login() {
                   )}
                 </button>
               </div>
-            </div>
+            </Field>
 
-            <button
+            <Button
               type="submit"
               disabled={loading || !identifier || !password}
-              className="group flex w-full items-center justify-center gap-1.5 rounded-md bg-primary-500 py-2.5 text-[13.5px] font-semibold text-white transition-colors hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+              variant="primary"
+              className="w-full"
             >
               {loading ? (
                 <>
@@ -136,7 +125,7 @@ export default function Login() {
                   <MdArrowForward className="text-[15px] transition-transform group-hover:translate-x-0.5" />
                 </>
               )}
-            </button>
+            </Button>
           </form>
 
           <p className="mt-8 text-[12.5px] text-zinc-500">

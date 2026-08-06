@@ -13,6 +13,7 @@ import {
 } from "../../../components/layout/PageShell.jsx";
 import { MdRefresh, MdEdit, MdDeleteOutline } from "react-icons/md";
 import { confirmAction } from "../../../components/ui/ConfimDialog.jsx";
+import { RowActions } from "../../../components/ui/DataTable.jsx";
 import usePermissions from "../../../hooks/usePermissions.js"; // adjust path to match your project
 import {
   fetchItemUnits,
@@ -272,25 +273,11 @@ export default function ItemUnitPage() {
                         </div>
                       </td>
                       {canSeeActionsColumn && (
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            {canUpdate && (
-                              <ActionButton
-                                icon={<MdEdit />}
-                                label="Edit"
-                                variant="outline"
-                                onClick={() => handleEdit(unit)}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                icon={<MdDeleteOutline />}
-                                label="Delete"
-                                variant="danger"
-                                onClick={() => handleDelete(unit.id)}
-                              />
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-right">
+                          <RowActions
+                            onEdit={canUpdate ? () => handleEdit(unit) : undefined}
+                            onDelete={canDelete ? () => handleDelete(unit.id) : undefined}
+                          />
                         </td>
                       )}
                     </motion.tr>

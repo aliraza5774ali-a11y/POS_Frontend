@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import { MdAdd, MdClose, MdRefresh, MdInventory2, MdLocalOffer, MdDescription, MdImage, MdCheckCircle } from "react-icons/md";
+import { MdAdd, MdClose, MdRefresh, MdInventory2, MdLocalOffer, MdDescription, MdImage, MdCheckCircle, MdEdit, MdDeleteOutline } from "react-icons/md";
 import usePermissions from "../hooks/usePermissions"; // adjust path to match your project
 import { fetchItems, createItem, updateItem, deleteItem, clearItemError } from "../features/items/itemsSlice";
 
@@ -15,11 +15,16 @@ import { fetchShelves } from "../features/itemShelve/itemShelveSlice";
 import { fetchItemUnits } from "../features/ItemUnit/itemUnitSlice";
 import { fetchBusinessUnits } from "../features/businessUnit/businessUnitSlice"; // adjust path/name to match your project
 
-// ── Design system pieces (teal-on-white brand theme, light + dark mode) ────
-// Primary: #1ec2bc (teal)  |  Secondary: #ffffff (white)
+// Shared UI components
+import SearchableSelect from "../components/ui/SearchableSelect";
+import Field from "../components/ui/Field";
+import TextInput from "../components/ui/TextInput";
+import DatePicker from "../components/ui/DatePicker";
+import Button from "../components/ui/Button";
+import Toggle from "../components/ui/Toggle";
+import { TableShell, TableHeadRow, RowActions, TablePagination } from "../components/ui/DataTable";
+import { PRIMARY, PRIMARY_HOVER } from "../components/ui/tokens";
 
-const PRIMARY = "#1ec2bc";
-const PRIMARY_HOVER = "#18a29d"; // slightly darker teal for hover states
 const PRIMARY_SOFT = "#1ec2bc1a"; // ~10% opacity teal, for soft rings/backgrounds
 
 function resolveImageUrl(url) {
@@ -64,19 +69,8 @@ function SectionHeading({ icon: Icon, title, description }) {
   );
 }
 
-function Field({ label, required, className = "", children }) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-        {label} {required && <span className="text-rose-500">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
-
 const controlBase =
-  "w-full rounded-lg border border-slate-200 bg-slate-50/60 text-[12.5px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:bg-slate-800";
+  "w-full rounded-lg border border-slate-200 bg-slate-50/60 text-[12px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:bg-slate-800";
 
 // Focus ring/border use the brand primary teal instead of slate.
 const controlFocusStyle = {
@@ -86,7 +80,9 @@ const controlFocusStyle = {
 // Native <select>/<option> popups don't reliably inherit Tailwind's text/bg
 // utility classes across browsers — this can make option text invisible
 // (e.g. light text rendered on the OS's light native popup). Force explicit
-// colors on the select itself and on every <option>.
+// colors on the select itself and on every <option>. Still used for the
+// plain "All branches" table filter, which intentionally stays a native
+// select (short list, no search needed).
 const selectBase = `${controlBase} [color-scheme:light] dark:[color-scheme:dark]`;
 const optionBase = "bg-white text-slate-700 dark:bg-slate-800 dark:text-slate-200";
 
@@ -102,27 +98,6 @@ function FocusableWrapper({ children }) {
   );
 }
 
-function SelectField({ label, required, value, onChange, options, placeholder }) {
-  return (
-    <Field label={label} required={required}>
-      <FocusableWrapper>
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={`h-9 px-2.5 ${selectBase}`}
-        >
-          <option value="" className={optionBase}>{placeholder}</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value} className={optionBase}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </FocusableWrapper>
-    </Field>
-  );
-}
-
 function CompactInput({ label, value, onChange, placeholder, suffix }) {
   return (
     <Field label={label}>
@@ -133,9 +108,9 @@ function CompactInput({ label, value, onChange, placeholder, suffix }) {
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className={`h-9 px-2.5 pr-11 ${controlBase}`}
+            className={`h-8 px-2 pr-10 ${controlBase}`}
           />
-          <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-[9px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+          <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-[9px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
             {suffix}
           </span>
         </div>
@@ -151,19 +126,7 @@ function StatusToggle({ enabled, onChange, label, description }) {
         <p className="text-[13px] font-medium text-slate-800 dark:text-slate-100">{label}</p>
         <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">{description}</p>
       </div>
-      <button
-        type="button"
-        aria-pressed={enabled}
-        onClick={() => onChange(!enabled)}
-        className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors bg-slate-300 dark:bg-slate-700"
-        style={enabled ? { backgroundColor: PRIMARY } : undefined}
-      >
-        <span
-          className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${
-            enabled ? "translate-x-6" : "translate-x-1"
-          }`}
-        />
-      </button>
+      <Toggle checked={enabled} onChange={onChange} />
     </div>
   );
 }
@@ -481,7 +444,7 @@ export default function ItemPage() {
       is_enable: item.is_enable === 1 || item.is_enable === true,
       image_name: "",
       image_file: null,
-      image_preview: item.item_image_url || "",
+      image_preview: resolveImageUrl(item.item_image_url) || "",
     });
     setShowForm(true);
   }
@@ -594,37 +557,44 @@ export default function ItemPage() {
               <div className="space-y-6">
                 <section className="rounded-xl border border-slate-100 p-4 dark:border-slate-800">
                   <SectionHeading icon={MdInventory2} title="Basic information" />
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <SelectField
-                      label="Item type"
-                      value={form.item_type_id}
-                      onChange={(v) => updateField("item_type_id", v)}
-                      options={itemTypes.map((t) => ({ value: t.id, label: t.type_name }))}
-                      placeholder="Select item type"
-                    />
-                    <SelectField
-                      label="Item category"
-                      required
-                      value={form.item_category_id}
-                      onChange={(v) => updateField("item_category_id", v)}
-                      options={categories.map((c) => ({ value: c.id, label: c.category_name }))}
-                      placeholder="Select category"
-                    />
-                    <SelectField
-                      label="Sub-category"
-                      value={form.item_subcategory_id}
-                      onChange={(v) => updateField("item_subcategory_id", v)}
-                      options={subcategoryOptions.map((s) => ({ value: s.id, label: s.sub_category_name }))}
-                      placeholder="Select sub-category"
-                    />
-                    <SelectField
-                      label="Branch"
-                      required
-                      value={form.business_unit_id}
-                      onChange={(v) => updateField("business_unit_id", v)}
-                      options={businessUnits.map((b) => ({ value: b.id, label: b.business_name }))}
-                      placeholder="Select branch"
-                    />
+                  <div className="grid gap-2.5 md:grid-cols-4">
+                    <Field label="Item type">
+                      <SearchableSelect
+                        label=""
+                        value={form.item_type_id}
+                        onChange={(v) => updateField("item_type_id", v)}
+                        options={itemTypes.map((t) => ({ value: t.id, label: t.type_name }))}
+                        placeholder="Select item type"
+                      />
+                    </Field>
+                    <Field label="Item category" required>
+                      <SearchableSelect
+                        label=""
+                        value={form.item_category_id}
+                        onChange={(v) => updateField("item_category_id", v)}
+                        options={categories.map((c) => ({ value: c.id, label: c.category_name }))}
+                        placeholder="Select category"
+                      />
+                    </Field>
+                    <Field label="Sub-category">
+                      <SearchableSelect
+                        label=""
+                        value={form.item_subcategory_id}
+                        onChange={(v) => updateField("item_subcategory_id", v)}
+                        options={subcategoryOptions.map((s) => ({ value: s.id, label: s.sub_category_name }))}
+                        placeholder="Select sub-category"
+                        disabled={!form.item_category_id}
+                      />
+                    </Field>
+                    <Field label="Branch" required>
+                      <SearchableSelect
+                        label=""
+                        value={form.business_unit_id}
+                        onChange={(v) => updateField("business_unit_id", v)}
+                        options={businessUnits.map((b) => ({ value: b.id, label: b.business_name }))}
+                        placeholder="Select branch"
+                      />
+                    </Field>
                     <Field label="Item name" required className="md:col-span-2">
                       <FocusableWrapper>
                         <input
@@ -642,21 +612,25 @@ export default function ItemPage() {
 
                 <section className="rounded-xl border border-slate-100 p-4 dark:border-slate-800">
                   <SectionHeading icon={MdLocalOffer} title="Supplier & pricing" />
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <SelectField
-                      label="Manufacturer"
-                      value={form.manufacturer_id}
-                      onChange={(v) => updateField("manufacturer_id", v)}
-                      options={manufacturers.map((m) => ({ value: m.id, label: m.manufacturer_name }))}
-                      placeholder="Select manufacturer"
-                    />
-                    <SelectField
-                      label="Supplier"
-                      value={form.supplier_id}
-                      onChange={(v) => updateField("supplier_id", v)}
-                      options={suppliers.map((s) => ({ value: s.id, label: s.supplier_name }))}
-                      placeholder="Select supplier"
-                    />
+                  <div className="grid gap-2.5 md:grid-cols-3">
+                    <Field label="Manufacturer">
+                      <SearchableSelect
+                        label=""
+                        value={form.manufacturer_id}
+                        onChange={(v) => updateField("manufacturer_id", v)}
+                        options={manufacturers.map((m) => ({ value: m.id, label: m.manufacturer_name }))}
+                        placeholder="Select manufacturer"
+                      />
+                    </Field>
+                    <Field label="Supplier">
+                      <SearchableSelect
+                        label=""
+                        value={form.supplier_id}
+                        onChange={(v) => updateField("supplier_id", v)}
+                        options={suppliers.map((s) => ({ value: s.id, label: s.supplier_name }))}
+                        placeholder="Select supplier"
+                      />
+                    </Field>
                     <div>
                       <BarcodeField
                         value={form.barcode}
@@ -674,16 +648,25 @@ export default function ItemPage() {
                       </button>
                     </div>
                   </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-4">
                     <CompactInput label="Purchase price" value={form.purchase_price} onChange={(v) => updateField("purchase_price", v)} placeholder="0.00" suffix="PKR" />
                     <CompactInput label="Sale price" value={form.sale_price} onChange={(v) => updateField("sale_price", v)} placeholder="0.00" suffix="PKR" />
                     <CompactInput label="Opening stock" value={form.opening_stock} onChange={(v) => updateField("opening_stock", v)} placeholder="0" suffix="units" />
+                    <Field label="Item unit">
+                      <SearchableSelect
+                        label=""
+                        value={form.item_unit_id}
+                        onChange={(v) => updateField("item_unit_id", v)}
+                        options={itemUnits.map((u) => ({ value: u.id, label: u.unit_name }))}
+                        placeholder="Select unit"
+                      />
+                    </Field>
                   </div>
                 </section>
 
                 <section className="rounded-xl border border-slate-100 p-4 dark:border-slate-800">
                   <SectionHeading icon={MdDescription} title="Description & details" />
-                  <div className="grid gap-3 md:grid-cols-3">
+                  <div className="grid gap-2.5 md:grid-cols-4">
                     <Field label="Description" className="md:col-span-2">
                       <FocusableWrapper>
                         <textarea
@@ -695,23 +678,23 @@ export default function ItemPage() {
                         />
                       </FocusableWrapper>
                     </Field>
-                    <SelectField
-                      label="Store location"
-                      value={form.shelve_location_id}
-                      onChange={(v) => updateField("shelve_location_id", v)}
-                      options={shelves.map((loc) => ({ value: loc.id, label: `${loc.shelf_name_code} (${loc.description})` }))}
-                      placeholder="Select location"
-                    />
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <SelectField
-                      label="Item unit"
-                      value={form.item_unit_id}
-                      onChange={(v) => updateField("item_unit_id", v)}
-                      options={itemUnits.map((u) => ({ value: u.id, label: u.unit_name }))}
-                      placeholder="Select unit"
-                    />
+                    <Field label="Store location">
+                      <SearchableSelect
+                        label=""
+                        value={form.shelve_location_id}
+                        onChange={(v) => updateField("shelve_location_id", v)}
+                        options={shelves.map((loc) => ({
+                          value: loc.id,
+                          label: loc.description
+                            ? `${loc.shelf_name_code} (${loc.description})`
+                            : loc.shelf_name_code,
+                        }))}
+                        placeholder="Select location"
+                      />
+                    </Field>
                     <CompactInput label="Per unit" value={form.per_unit} onChange={(v) => updateField("per_unit", v)} placeholder="0" suffix="pack" />
+                  </div>
+                  <div className="mt-3 grid gap-2.5 sm:grid-cols-4">
                     <CompactInput label="Reorder level" value={form.reorder_level} onChange={(v) => updateField("reorder_level", v)} placeholder="0" suffix="units" />
                   </div>
                 </section>
@@ -811,20 +794,15 @@ export default function ItemPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <FocusableWrapper>
-                  <select
+                <div className="w-full sm:w-44">
+                  <SearchableSelect
+                    label=""
                     value={selectedBranch}
-                    onChange={(e) => setSelectedBranch(e.target.value)}
-                    className={`h-9 px-2.5 w-full sm:w-44 ${selectBase}`}
-                  >
-                    <option value="" className={optionBase}>All branches</option>
-                    {businessUnits.map((b) => (
-                      <option key={b.id} value={b.id} className={optionBase}>
-                        {b.business_name}
-                      </option>
-                    ))}
-                  </select>
-                </FocusableWrapper>
+                    onChange={setSelectedBranch}
+                    options={businessUnits.map((b) => ({ value: b.id, label: b.business_name }))}
+                    placeholder="All branches"
+                  />
+                </div>
                 <button
                   onClick={() => dispatch(fetchItems({ business_unit_id: selectedBranch || undefined }))}
                   className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-transparent dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
@@ -918,23 +896,25 @@ export default function ItemPage() {
                           </td>
                           {canSeeActionsColumn && (
                             <td className="px-5 py-3 text-right">
-                              <div className="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
+                              <div className="flex items-center justify-end gap-1.5">
                                 {canUpdate && (
                                   <button
+                                    type="button"
                                     onClick={() => handleEdit(item)}
-                                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                                    onMouseEnter={(e) => (e.currentTarget.style.borderColor = PRIMARY)}
-                                    onMouseLeave={(e) => (e.currentTarget.style.borderColor = "")}
+                                    title="Edit item"
+                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                                   >
-                                    Edit
+                                    <MdEdit className="text-base" />
                                   </button>
                                 )}
                                 {canDelete && (
                                   <button
+                                    type="button"
                                     onClick={() => handleDelete(item.id)}
-                                    className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                                    title="Delete item"
+                                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-500 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                                   >
-                                    Delete
+                                    <MdDeleteOutline className="text-base" />
                                   </button>
                                 )}
                               </div>

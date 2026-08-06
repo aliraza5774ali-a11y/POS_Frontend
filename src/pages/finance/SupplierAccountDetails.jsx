@@ -37,7 +37,6 @@ import { fetchSupplierLedger } from "../../features/supplierLedger/supplierLedge
 import { fetchSupplierPayments } from "../../features/supplierPayment/supplierPaymentSlice.js";
 import { fetchPurchases } from "../../features/purchase/purchaseSlice.js";
 
-const PRIMARY = "#1ec2bc";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: <MdDashboard className="text-base" /> },

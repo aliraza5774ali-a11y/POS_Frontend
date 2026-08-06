@@ -2,7 +2,7 @@ import axiosClient from "../../api/axiosClient";
 
 export async function fetchCustomerPaymentsRequest(customerId) {
   const { data } = await axiosClient.get("/customer-payments", {
-    params: { customerId },
+    params: { customer_id: customerId },   // ← changed key to snake_case
   });
   return data.data;
 }

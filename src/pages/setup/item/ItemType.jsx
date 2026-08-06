@@ -14,6 +14,7 @@ import {
 } from '../../../components/layout/PageShell.jsx'
 import { MdRefresh, MdEdit, MdDeleteOutline } from 'react-icons/md'
 import { confirmAction } from '../../../components/ui/ConfimDialog.jsx'
+import { RowActions } from '../../../components/ui/DataTable.jsx'
 import usePermissions from '../../../hooks/usePermissions' // adjust path to match your project
 import {
   fetchItemTypes,
@@ -377,25 +378,11 @@ export default function ItemTypePage() {
                         />
                       </td>
                       {canSeeActionsColumn && (
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            {canUpdate && (
-                              <ActionButton
-                                icon={<MdEdit />}
-                                label="Edit"
-                                variant="outline"
-                                onClick={() => handleEdit(itemType)}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                icon={<MdDeleteOutline />}
-                                label="Delete"
-                                variant="danger"
-                                onClick={() => handleDelete(itemType.id)}
-                              />
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-right">
+                          <RowActions
+                            onEdit={canUpdate ? () => handleEdit(itemType) : undefined}
+                            onDelete={canDelete ? () => handleDelete(itemType.id) : undefined}
+                          />
                         </td>
                       )}
                     </motion.tr>

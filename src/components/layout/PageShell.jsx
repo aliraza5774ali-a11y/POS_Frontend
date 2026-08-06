@@ -6,17 +6,7 @@ import { motion } from "framer-motion";
  * any form without imposing its own input styling — inputs bring their own
  * classes and this just handles the label/required dot.
  */
-export function Field({ label, required, children, className = "" }) {
-  return (
-    <label className={`block ${className}`.trim()}>
-      <span className="mb-1.5 block text-sm font-medium text-slate-700">
-        {label}
-        {required && <span className="ml-0.5 text-teal-600">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
+export { default as Field } from "../ui/Field";
 
 /**
  * Inline alert banner for form-level errors/success messages.

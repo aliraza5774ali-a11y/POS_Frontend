@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import { toast } from "react-toastify";
 import {
-  ActionButton,
   Card,
   Field,
   PageShell,
@@ -11,6 +10,8 @@ import {
   TableState,
 } from "../../components/layout/PageShell.jsx";
 import { MdHistory, MdKeyboardReturn, MdRefresh, MdBusiness, MdPriceCheck } from "react-icons/md";
+import Button from "../../components/ui/Button.jsx";
+import { RowActions } from "../../components/ui/DataTable.jsx";
 import {
   fetchPurchases,
   fetchPurchaseById,
@@ -24,7 +25,6 @@ import {
   clearError,
 } from "../../features/purchaseReturn/purchaseReturnSlice";
 
-const PRIMARY = "#1ec2bc";
 
 function SectionCard({ title, children }) {
   return (
@@ -319,20 +319,10 @@ export default function PurchaseReturnPage() {
                 </SectionCard>
 
                 <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="rounded-xl px-5 py-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-100"
-                  >
-                    Discard Changes
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex min-w-[180px] items-center justify-center gap-2 rounded-xl bg-[#1ec2bc] px-6 py-2 text-sm font-black text-white shadow-lg shadow-[#1ec2bc]/20 transition hover:bg-[#18a29d] disabled:opacity-50"
-                  >
+                  <Button type="button" variant="secondary" onClick={resetForm}>Discard Changes</Button>
+                  <Button type="submit" variant="primary" disabled={submitting}>
                     {submitting ? "Recording..." : editId ? "Update Debit Note" : "Authorize Return"}
-                  </button>
+                  </Button>
                 </div>
               </motion.div>
             )}
@@ -345,15 +335,9 @@ export default function PurchaseReturnPage() {
             description="Archive of all processed supplier merchandise returns."
             icon={<MdHistory className="h-6 w-6 text-[#149490]" />}
             action={
-              <div className="p-4">
-                <button
-                  type="button"
-                  onClick={fetchRecentReturns}
-                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:bg-slate-50"
-                >
-                  <MdRefresh className="mr-1 inline" /> Refresh
-                </button>
-              </div>
+              <Button variant="secondary" onClick={fetchRecentReturns}>
+                <MdRefresh className="h-4 w-4" /> Refresh
+              </Button>
             }
           />
           {loadingReturns ? (
@@ -394,10 +378,10 @@ export default function PurchaseReturnPage() {
                         PKR {Number(record.total_amount || 0).toLocaleString()}
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex justify-end gap-2 text-right">
-                          <ActionButton label="Edit" onClick={() => handleEdit(record)} />
-                          <ActionButton label="Delete" variant="danger" onClick={() => handleDelete(record.id)} />
-                        </div>
+                        <RowActions
+                          onEdit={() => handleEdit(record)}
+                          onDelete={() => handleDelete(record.id)}
+                        />
                       </td>
                     </motion.tr>
                   ))}

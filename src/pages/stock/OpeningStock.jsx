@@ -33,7 +33,6 @@ import { SkeletonRow, EmptyState, money, fmtDate } from "../../components/ui/Ope
 import CreateOpeningStockModal from "../../components/layout/OpeningStockModel.jsx";
 import ViewOpeningStockDrawer from "../../components/layout/ViewOpeningStockDrawer.jsx";
 
-const PRIMARY = "#1ec2bc";
 
 const PERMISSIONS = {
   READ: "ACCESS.OPENING_STOCK.READ",
@@ -63,7 +62,7 @@ function StatCard({ icon: Icon, title, value, caption, loading }) {
 
 function PageCard({ title, subtitle, action, children }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
+    <div className="overflow-visible relative rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/60">
       {(title || action) && (
         <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

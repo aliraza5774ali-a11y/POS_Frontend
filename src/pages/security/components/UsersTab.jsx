@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "sonner";
-import { Search, UserPlus, Shield, KeyRound, Trash2, X } from "lucide-react";
+import { Search, UserPlus, Shield, KeyRound, Trash2, X, ChevronRight } from "lucide-react";
 
 import {
   fetchAssignableUsers,
@@ -16,19 +16,163 @@ import {
 
 const emptyNewUser = { username: "", email: "", password: "" };
 
+function Avatar({ label }) {
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[12px] font-semibold text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
+      {(label || "?").charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
+function GroupPill({ name }) {
+  if (!name) {
+    return (
+      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-gray-500 dark:bg-slate-800 dark:text-slate-400">
+        No group
+      </span>
+    );
+  }
+  return (
+    <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-semibold text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
+      {name}
+    </span>
+  );
+}
+
+// ── Slide-in drawer: group assignment + reset password + delete ──────────
+function UserDrawer({ user, groups, assigning, userSaving, onClose, onGroupChange, onResetPassword, onDelete }) {
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  const currentGroup = groups.find((g) => String(g.id) === String(user.group_id));
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-[1px]" onClick={onClose} />
+
+      <div className="relative flex h-full w-full max-w-[420px] flex-col bg-white shadow-2xl dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-slate-800">
+          <h2 className="text-[14px] font-semibold text-gray-900 dark:text-white">Manage User</h2>
+          <button
+            onClick={onClose}
+            className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-800"
+          >
+            <X size={15} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {/* User summary */}
+          <div className="flex items-center gap-3">
+            <Avatar label={user.username} />
+            <div>
+              <p className="text-[13px] font-semibold text-gray-900 dark:text-white">
+                {user.name || user.full_name || user.username}
+              </p>
+              <p className="text-[11.5px] text-gray-500 dark:text-slate-400">{user.email || "No email on file"}</p>
+            </div>
+          </div>
+
+          {/* Group assignment */}
+          <div className="mt-6">
+            <span className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-gray-700 dark:text-slate-300">
+              <Shield size={13} /> Assigned Group
+            </span>
+            <select
+              value={user.group_id ? String(user.group_id) : ""}
+              onChange={(e) => onGroupChange(user.id, e.target.value)}
+              disabled={!!assigning}
+              className="h-9 w-full rounded-md border border-gray-200 bg-white px-2.5 text-[12.5px] text-gray-800 outline-none transition-colors focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="" disabled>
+                No group assigned
+              </option>
+              {groups.map((g) => (
+                <option key={g.id} value={String(g.id)}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-[11px] text-gray-400 dark:text-slate-500">
+              {currentGroup
+                ? `This user's permissions come from the "${currentGroup.name}" group — edit them in the Groups tab.`
+                : "Assign a group to grant this user permissions."}
+            </p>
+          </div>
+
+          {/* Reset password */}
+          <div className="mt-6 border-t border-gray-100 pt-5 dark:border-slate-800">
+            <span className="mb-1.5 flex items-center gap-1.5 text-[12px] font-medium text-gray-700 dark:text-slate-300">
+              <KeyRound size={13} /> Reset Password
+            </span>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password"
+                className="h-9 flex-1 rounded-md border border-gray-200 bg-white px-2.5 text-[12.5px] text-gray-800 outline-none transition-colors focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <button
+                onClick={() => onResetPassword(newPassword, () => setNewPassword(""))}
+                disabled={userSaving || !newPassword}
+                className="rounded-md bg-primary-500 px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-50"
+              >
+                Update
+              </button>
+            </div>
+          </div>
+
+          {/* Danger zone */}
+          <div className="mt-6 border-t border-gray-100 pt-5 dark:border-slate-800">
+            <span className="mb-1.5 block text-[12px] font-medium text-rose-600 dark:text-rose-400">Danger Zone</span>
+            {!confirmingDelete ? (
+              <button
+                onClick={() => setConfirmingDelete(true)}
+                disabled={userSaving}
+                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-rose-200 text-[12px] font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
+              >
+                <Trash2 size={13} /> Delete User
+              </button>
+            ) : (
+              <div className="rounded-md border border-rose-200 bg-rose-50/60 p-3 dark:border-rose-500/30 dark:bg-rose-500/5">
+                <p className="text-[11.5px] text-rose-700 dark:text-rose-300">
+                  Permanently delete <strong>{user.username}</strong>? This cannot be undone.
+                </p>
+                <div className="mt-2.5 flex justify-end gap-2">
+                  <button
+                    onClick={() => setConfirmingDelete(false)}
+                    className="rounded-md px-3 py-1.5 text-[11.5px] font-medium text-gray-500 hover:bg-white dark:text-slate-400"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => onDelete()}
+                    disabled={userSaving}
+                    className="rounded-md bg-rose-600 px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    {userSaving ? "Deleting..." : "Confirm Delete"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const AccessControlUsers = () => {
   const dispatch = useDispatch();
 
-  // Users list + groups + per-user group assignment live in accessControlSlice
   const {
     assignableUsers: users = [],
     groups = [],
     assignableUsersLoading: loading,
-    saving: assigning, // keyed truthy flag while assignUserGroup is in flight
+    saving: assigning,
   } = useSelector((state) => state.accessControl);
 
-  // Create / delete / reset-password go through userSlice — accessControlSlice
-  // has no thunks for those, this is the slice that already does user CRUD.
   const { saving: userSaving } = useSelector((state) => state.users);
 
   const [search, setSearch] = useState("");
@@ -36,9 +180,7 @@ const AccessControlUsers = () => {
   const [createOpen, setCreateOpen] = useState(false);
   const [newUser, setNewUser] = useState(emptyNewUser);
 
-  const [pwdOpen, setPwdOpen] = useState(false);
-  const [activeUser, setActiveUser] = useState(null);
-  const [newPassword, setNewPassword] = useState("");
+  const [activeUserId, setActiveUserId] = useState(null);
 
   useEffect(() => {
     dispatch(fetchAssignableUsers());
@@ -56,18 +198,22 @@ const AccessControlUsers = () => {
     });
   }, [search, users]);
 
-  // ── Assign / change a user's group — single-select, matches assignUserGroup's shape ──
+  // Keep the drawer's user object in sync with the live list (e.g. after a group change)
+  const activeUser = useMemo(() => users.find((u) => u.id === activeUserId) || null, [users, activeUserId]);
+
+  const groupNameById = useMemo(() => new Map(groups.map((g) => [String(g.id), g.name])), [groups]);
+
+  // ── Assign / change a user's group ──
   const handleGroupChange = async (userId, groupId) => {
     const result = await dispatch(assignUserGroup({ userId, groupId: Number(groupId) }));
     if (!result.error) {
       toast.success("User group updated successfully");
     } else {
-      // rejectWithValue puts the real server message in `payload`, not `error.message`
       toast.error(result.payload || "Failed to update user group");
     }
   };
 
-  // ── Create user (userSlice) ──
+  // ── Create user ──
   const openCreate = () => {
     setNewUser(emptyNewUser);
     setCreateOpen(true);
@@ -91,55 +237,48 @@ const AccessControlUsers = () => {
       toast.success("User created successfully");
       setCreateOpen(false);
       setNewUser(emptyNewUser);
-      dispatch(fetchAssignableUsers()); // refresh this list — separate from userSlice.items
+      dispatch(fetchAssignableUsers());
     } else {
       toast.error(result.payload || "Failed to create user");
     }
   };
 
-  // ── Delete user (userSlice) ──
+  // ── Delete user ──
   const handleDeleteUser = async (u) => {
     if (String(u.username || "").toLowerCase() === "admin") {
       toast.error("Cannot delete the master admin account");
       return;
     }
-    if (!confirm(`Are you sure you want to delete user ${u.username}?`)) return;
 
     const result = await dispatch(deleteUser(u.id));
     if (!result.error) {
       toast.success("User deleted successfully");
+      setActiveUserId(null);
       dispatch(fetchAssignableUsers());
     } else {
       toast.error(result.payload || "Failed to delete user");
     }
   };
 
-  // ── Reset password (userSlice.updateUser, password-only) ──
-  const openResetPassword = (u) => {
-    setActiveUser(u);
-    setNewPassword("");
-    setPwdOpen(true);
-  };
-
-  const handleResetPassword = async () => {
+  // ── Reset password ──
+  const handleResetPassword = async (password, onDone) => {
     if (!activeUser?.id) return;
-    if (!newPassword) {
+    if (!password) {
       toast.error("Password is required");
       return;
     }
-    if (!confirm(`Reset password for ${activeUser.username}?`)) return;
 
     const result = await dispatch(
       updateUser({
         id: activeUser.id,
         username: activeUser.username,
         role: activeUser.role || "user",
-        password: newPassword,
+        password,
       })
     );
     if (!result.error) {
       toast.success("Password updated successfully");
-      setPwdOpen(false);
+      onDone?.();
     } else {
       toast.error(result.payload || "Failed to update password");
     }
@@ -199,12 +338,14 @@ const AccessControlUsers = () => {
             </thead>
             <tbody className="divide-y divide-gray-50 dark:divide-slate-800/60">
               {filteredUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-gray-50/60 transition-colors dark:hover:bg-slate-800/30">
+                <tr
+                  key={u.id}
+                  className="cursor-pointer hover:bg-gray-50/60 transition-colors dark:hover:bg-slate-800/30"
+                  onClick={() => setActiveUserId(u.id)}
+                >
                   <td className="px-4 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[10.5px] font-semibold text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
-                        {(u.username || "?").charAt(0).toUpperCase()}
-                      </div>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar label={u.username} />
                       <span className="text-[12.5px] font-medium text-gray-800 dark:text-slate-200">
                         {u.name || u.full_name || u.username}
                       </span>
@@ -212,37 +353,18 @@ const AccessControlUsers = () => {
                   </td>
                   <td className="px-4 py-2.5 text-[12px] text-gray-500 dark:text-slate-400">{u.email || "—"}</td>
                   <td className="px-4 py-2.5">
-                    <select
-                      value={u.group_id ? String(u.group_id) : ""}
-                      onChange={(e) => handleGroupChange(u.id, e.target.value)}
-                      disabled={!!assigning}
-                      className="h-8 w-48 rounded-md border border-gray-200 bg-white px-2 text-[12px] text-gray-800 outline-none transition-colors focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    >
-                      <option value="" disabled>
-                        No group assigned
-                      </option>
-                      {groups.map((g) => (
-                        <option key={g.id} value={String(g.id)}>
-                          {g.name}
-                        </option>
-                      ))}
-                    </select>
+                    <GroupPill name={groupNameById.get(String(u.group_id))} />
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="flex justify-end">
                       <button
-                        onClick={() => openResetPassword(u)}
-                        className="flex h-8 items-center gap-1.5 rounded-md border border-gray-200 px-2.5 text-[11.5px] font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveUserId(u.id);
+                        }}
+                        className="flex h-8 items-center gap-1 rounded-md border border-gray-200 px-2.5 text-[11.5px] font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                       >
-                        <KeyRound size={13} /> Reset Pwd
-                      </button>
-                      <button
-                        onClick={() => handleDeleteUser(u)}
-                        disabled={userSaving}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-rose-500 transition-colors hover:bg-rose-50 disabled:opacity-50 dark:hover:bg-rose-500/10"
-                        title="Delete user"
-                      >
-                        <Trash2 size={15} />
+                        Manage <ChevronRight size={13} />
                       </button>
                     </div>
                   </td>
@@ -261,7 +383,7 @@ const AccessControlUsers = () => {
         </div>
       </div>
 
-      {/* ── Create User modal ── */}
+      {/* ── Create User modal (unchanged logic) ── */}
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
@@ -332,56 +454,18 @@ const AccessControlUsers = () => {
         </div>
       )}
 
-      {/* ── Reset Password modal ── */}
-      {pwdOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-[14px] font-semibold text-gray-900 dark:text-white">Reset Password</h2>
-                <p className="mt-0.5 text-[11.5px] text-gray-500 dark:text-slate-400">
-                  {activeUser ? `Set a new password for ${activeUser.username}` : ""}
-                </p>
-              </div>
-              <button
-                onClick={() => setPwdOpen(false)}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors dark:text-slate-500 dark:hover:bg-slate-800"
-              >
-                <X size={15} />
-              </button>
-            </div>
-
-            <div className="mt-4">
-              <label className="block">
-                <span className="mb-1.5 block text-[12px] font-medium text-gray-700 dark:text-slate-300">New Password</span>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  autoFocus
-                  className="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-[12.5px] text-gray-900 outline-none transition-colors focus:border-primary-500 focus:ring-4 focus:ring-primary-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-              </label>
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => setPwdOpen(false)}
-                disabled={userSaving}
-                className="rounded-md px-3.5 py-2 text-[12px] font-medium text-gray-500 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleResetPassword}
-                disabled={userSaving}
-                className="rounded-md bg-primary-500 px-4 py-2 text-[12px] font-medium text-white transition-colors hover:bg-primary-600 disabled:opacity-60"
-              >
-                {userSaving ? "Saving..." : "Update Password"}
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* ── Manage User drawer (replaces inline Reset Pwd / Delete buttons) ── */}
+      {activeUser && (
+        <UserDrawer
+          user={activeUser}
+          groups={groups}
+          assigning={assigning}
+          userSaving={userSaving}
+          onClose={() => setActiveUserId(null)}
+          onGroupChange={handleGroupChange}
+          onResetPassword={handleResetPassword}
+          onDelete={() => handleDeleteUser(activeUser)}
+        />
       )}
     </div>
   );

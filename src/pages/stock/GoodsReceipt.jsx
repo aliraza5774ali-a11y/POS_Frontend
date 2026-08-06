@@ -10,13 +10,15 @@ import {
   TableState,
 } from "../../components/layout/PageShell.jsx";
 import {
+  MdAdd,
+  MdClose,
   MdRefresh,
-  MdReceipt,
   MdAssignmentTurnedIn,
   MdHistory,
   MdInventory,
-  MdPrint,
 } from "react-icons/md";
+import Button from "../../components/ui/Button.jsx";
+import { RowActions } from "../../components/ui/DataTable.jsx";
 import usePermissions from "../../hooks/usePermissions";
 import {
   fetchGoodsReceipts,
@@ -27,7 +29,6 @@ import {
   clearSelectedGRN,
 } from "../../features/goodsReceipt/goodsReceiptSlice";
 
-const PRIMARY = "#1ec2bc";
 
 const sectionStyles = {
   teal: {
@@ -60,6 +61,23 @@ function InfoPill({ label, value }) {
   );
 }
 
+function GRNSelectInput({ value, onChange, options, placeholder }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-10 w-full rounded-2xl border border-slate-300 bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20"
+    >
+      <option value="">{placeholder}</option>
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export default function GoodsReceiptNotePage() {
   const dispatch = useDispatch();
   const { can, canAny } = usePermissions();
@@ -74,6 +92,8 @@ export default function GoodsReceiptNotePage() {
     (state) => state.goodsReceipt
   );
 
+  const [showForm, setShowForm] = useState(false);
+  const [selectedGrnId, setSelectedGrnId] = useState("");
   const [remarks, setRemarks] = useState("");
   const [receivedQtyById, setReceivedQtyById] = useState({});
 
@@ -103,7 +123,24 @@ export default function GoodsReceiptNotePage() {
     if (canRead) dispatch(fetchGoodsReceipts());
   }
 
+  // Only pending/partial GRNs make sense to select for receiving
+  const selectableReceipts = useMemo(
+    () => goodsReceipts.filter((r) => r.status !== "received"),
+    [goodsReceipts]
+  );
+
+  function handleSelectGrnFromDropdown(id) {
+    setSelectedGrnId(id);
+    if (id) {
+      dispatch(fetchGoodsReceiptById(id));
+    } else {
+      dispatch(clearSelectedGRN());
+    }
+  }
+
   function handleSelectReceipt(receipt) {
+    setSelectedGrnId(String(receipt.id));
+    setShowForm(true);
     dispatch(fetchGoodsReceiptById(receipt.id));
   }
 
@@ -120,10 +157,24 @@ export default function GoodsReceiptNotePage() {
     }, 0);
   }, [selectedGRN, receivedQtyById]);
 
+  function openNewForm() {
+    setSelectedGrnId("");
+    setRemarks("");
+    setReceivedQtyById({});
+    dispatch(clearSelectedGRN());
+    setShowForm(true);
+  }
+
+  function closeForm() {
+    setShowForm(false);
+    setSelectedGrnId("");
+    dispatch(clearSelectedGRN());
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!selectedGRN) {
-      toast.error("Please select a Goods Receipt.");
+      toast.error("Please select a purchase / GRN.");
       return;
     }
 
@@ -148,20 +199,14 @@ export default function GoodsReceiptNotePage() {
 
     if (receiveGoodsReceipt.fulfilled.match(result)) {
       toast.success("Goods receipt confirmed successfully.");
-      resetForm();
+      closeForm();
       dispatch(fetchGoodsReceipts());
     }
   }
 
-  function resetForm() {
-    setRemarks("");
-    setReceivedQtyById({});
-    dispatch(clearSelectedGRN());
-  }
-
   function handleDelete(id) {
     dispatch(deleteGoodsReceipt(id));
-    if (selectedGRN?.id === id) resetForm();
+    if (selectedGRN?.id === id) closeForm();
   }
 
   function handlePrint() {
@@ -181,220 +226,306 @@ export default function GoodsReceiptNotePage() {
   return (
     <PageShell title="Goods Receipt Note" description="Acknowledge arrivals and update stock levels against orders." accent="teal">
       <div className="space-y-6">
-        {canCreate && (
+        {/* Top bar: New GRN button */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-800">Goods receipt workspace</h2>
+            <p className="text-xs text-slate-400">Select a pending purchase to verify and receive stock.</p>
+          </div>
+          {!showForm && canCreate && (
+            <Button variant="primary" onClick={openNewForm}>
+              <MdAdd className="h-4 w-4" /> New GRN
+            </Button>
+          )}
+        </div>
+
+        {showForm && canCreate && (
           <Card className="border-l-[6px] border-l-[#1ec2bc] p-6 shadow-sm">
             <SectionHeader
               title="Inventory acceptance"
               description="Validate order accuracy and condition of received supplies."
               icon={<MdAssignmentTurnedIn className="h-6 w-6 text-[#149490]" />}
+              action={
+                <Button variant="secondary" onClick={closeForm}>
+                  <MdClose className="h-4 w-4" /> Close
+                </Button>
+              }
             />
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <SectionCard title="Acceptance protocol">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-                  <InfoPill label="Invoice number" value={selectedGRN?.invoice_no} />
-                  <InfoPill label="Supplier" value={selectedGRN?.supplier_name} />
-                  <InfoPill label="GRN number" value={selectedGRN?.grn_no} />
-                  <InfoPill label="GRN date" value={selectedGRN?.grn_date} />
-                  <InfoPill
-                    label="Status"
-                    value={
-                      selectedGRN?.status
-                        ? selectedGRN.status.charAt(0).toUpperCase() + selectedGRN.status.slice(1)
-                        : "—"
-                    }
+              <SectionCard title="Select purchase / GRN">
+                <Field label="Pending purchase" required>
+                  <GRNSelectInput
+                    value={selectedGrnId}
+                    onChange={handleSelectGrnFromDropdown}
+                    placeholder="Choose a pending or partially received purchase..."
+                    options={selectableReceipts.map((r) => ({
+                      value: r.id,
+                      label: `${r.grn_no || `GRN-${r.id}`} — ${r.invoice_no || "—"} — ${r.supplier_name || "—"}`,
+                    }))}
                   />
-
-                  <Field label="Condition / remarks" className="col-span-1 md:col-span-2 lg:col-span-4">
-                    <textarea
-                      value={remarks}
-                      onChange={(e) => setRemarks(e.target.value)}
-                      placeholder="Provide detailed notes regarding the physical condition, batch expiration, damage reports, or any special handling instructions..."
-                      className="h-24 w-full rounded-2xl border border-slate-300 bg-white p-3 text-[13px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20"
-                    />
-                  </Field>
-                </div>
+                </Field>
               </SectionCard>
 
-              {selectedGRN ? (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                  <SectionCard title="Itemized orders for verification">
-                    <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
-                      <table className="w-full text-left text-[12px]">
-                        <thead className="bg-slate-50 text-[11px] font-medium text-slate-400">
-                          <tr>
-                            <th className="px-4 py-3">Catalog item</th>
-                            <th className="px-4 py-3 text-right">Ordered qty</th>
-                            <th className="px-4 py-3 text-right">Already received</th>
-                            <th className="px-4 py-3 text-right">Received qty</th>
-                            <th className="px-4 py-3 text-right">Acq. rate</th>
-                            <th className="px-4 py-3 text-right">Line total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-50 bg-white">
-                          {selectedGRN.expected_items?.map((item) => {
-                            const receivedQty = receivedQtyById[item.item_id] ?? "";
-                            const lineTotal = (Number(receivedQty) || 0) * (Number(item.purchase_price) || 0);
-                            return (
-                              <tr key={item.purchase_item_id} className="transition hover:bg-slate-50/60">
-                                <td className="px-4 py-3 text-[12px] font-medium text-slate-800">{item.item_name}</td>
-                                <td className="px-4 py-3 text-right text-[12px] font-semibold text-slate-700">
-                                  {item.ordered_qty}
-                                </td>
-                                <td className="px-4 py-3 text-right text-[12px] text-slate-500">
-                                  {item.already_received_qty}
-                                </td>
-                                <td className="px-4 py-3 text-right">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={receivedQty}
-                                    onChange={(e) => updateReceivedQty(item.item_id, e.target.value)}
-                                    className="h-8 w-24 rounded-lg border border-slate-300 bg-white px-2 text-right text-[12px] font-semibold text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20"
-                                  />
-                                </td>
-                                <td className="px-4 py-3 text-right text-[11px] font-mono text-slate-500">
-                                  PKR {Number(item.purchase_price).toLocaleString()}
-                                </td>
-                                <td className="px-4 py-3 text-right text-[12px] font-semibold text-[#149490]">
-                                  PKR {lineTotal.toLocaleString()}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                          <tr className="bg-slate-50/70">
-                            <td colSpan="5" className="px-4 py-4 text-right text-[11px] font-medium text-slate-500">
-                              Grand total valuation
-                            </td>
-                            <td className="px-4 py-4 text-right font-mono text-[13px] font-semibold text-[#149490]">
-                              PKR {grandTotal.toLocaleString()}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
+              {selectedGRN && (
+                <>
+                  <SectionCard title="Acceptance protocol">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                      <InfoPill label="Invoice number" value={selectedGRN?.invoice_no} />
+                      <InfoPill label="Supplier" value={selectedGRN?.supplier_name} />
+                      <InfoPill label="GRN number" value={selectedGRN?.grn_no} />
+                      <InfoPill label="GRN date" value={selectedGRN?.grn_date} />
+                      <InfoPill
+                        label="Status"
+                        value={
+                          selectedGRN?.status
+                            ? selectedGRN.status.charAt(0).toUpperCase() + selectedGRN.status.slice(1)
+                            : "—"
+                        }
+                      />
+
+                      <Field label="Condition / remarks" className="col-span-1 md:col-span-2 lg:col-span-4">
+                        <textarea
+                          value={remarks}
+                          onChange={(e) => setRemarks(e.target.value)}
+                          placeholder="Provide detailed notes regarding the physical condition, batch expiration, damage reports, or any special handling instructions..."
+                          className="h-24 w-full rounded-2xl border border-slate-300 bg-white p-3 text-[13px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20"
+                        />
+                      </Field>
                     </div>
                   </SectionCard>
-                </motion.div>
-              ) : (
-                <p className="text-center text-[12px] text-slate-400">Select a goods receipt below to verify and confirm.</p>
+
+                  <SectionCard title="Purchase & payment summary">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-4">
+                      <InfoPill label="Ordered Qty" value={selectedGRN?.total_ordered_qty ?? "—"} />
+                      <InfoPill label="Received Qty" value={selectedGRN?.total_received_qty ?? "—"} />
+                      <InfoPill label="Outstanding Qty" value={selectedGRN?.total_outstanding_qty ?? "—"} />
+                      <InfoPill
+                        label="Sub-Total"
+                        value={
+                          selectedGRN?.sub_total != null
+                            ? `PKR ${Number(selectedGRN.sub_total).toLocaleString()}`
+                            : "—"
+                        }
+                      />
+                      <InfoPill
+                        label="Discount"
+                        value={
+                          selectedGRN?.discount_amount != null
+                            ? `PKR ${Number(selectedGRN.discount_amount).toLocaleString()}`
+                            : "—"
+                        }
+                      />
+                      <InfoPill
+                        label="Net Payable"
+                        value={
+                          selectedGRN?.payable != null
+                            ? `PKR ${Number(selectedGRN.payable).toLocaleString()}`
+                            : "—"
+                        }
+                      />
+                      <InfoPill
+                        label="Paid"
+                        value={
+                          selectedGRN?.paid != null
+                            ? `PKR ${Number(selectedGRN.paid).toLocaleString()}`
+                            : "—"
+                        }
+                      />
+                      <InfoPill
+                        label="Balance Due"
+                        value={
+                          selectedGRN?.balance_due != null
+                            ? `PKR ${Number(selectedGRN.balance_due).toLocaleString()}`
+                            : "—"
+                        }
+                      />
+                    </div>
+                  </SectionCard>
+
+                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                    <SectionCard title="Itemized orders for verification">
+                      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white">
+                        <table className="w-full text-left text-[12px]">
+                          <thead className="bg-slate-50 text-[11px] font-medium text-slate-400">
+                            <tr>
+                              <th className="px-4 py-3">Catalog item</th>
+                              <th className="px-4 py-3 text-right">Ordered qty</th>
+                              <th className="px-4 py-3 text-right">Already received</th>
+                              <th className="px-4 py-3 text-right">Received qty</th>
+                              <th className="px-4 py-3 text-right">Acq. rate</th>
+                              <th className="px-4 py-3 text-right">Line total</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-50 bg-white">
+                            {selectedGRN.expected_items?.map((item) => {
+                              const receivedQty = receivedQtyById[item.item_id] ?? "";
+                              const lineTotal = (Number(receivedQty) || 0) * (Number(item.purchase_price) || 0);
+                              return (
+                                <tr key={item.purchase_item_id} className="transition hover:bg-slate-50/60">
+                                  <td className="px-4 py-3 text-[12px] font-medium text-slate-800">
+                                    {item.item_name}
+                                  </td>
+                                  <td className="px-4 py-3 text-right text-[12px] font-semibold text-slate-700">
+                                    {item.ordered_qty}
+                                  </td>
+                                  <td className="px-4 py-3 text-right text-[12px] text-slate-500">
+                                    {item.already_received_qty}
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={receivedQty}
+                                      onChange={(e) => updateReceivedQty(item.item_id, e.target.value)}
+                                      className="h-8 w-24 rounded-lg border border-slate-300 bg-white px-2 text-right text-[12px] font-semibold text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20"
+                                    />
+                                  </td>
+                                  <td className="px-4 py-3 text-right text-[11px] font-mono text-slate-500">
+                                    PKR {Number(item.purchase_price).toLocaleString()}
+                                  </td>
+                                  <td className="px-4 py-3 text-right text-[12px] font-semibold text-[#149490]">
+                                    PKR {lineTotal.toLocaleString()}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                            <tr className="bg-slate-50/70">
+                              <td colSpan="5" className="px-4 py-4 text-right text-[11px] font-medium text-slate-500">
+                                Grand total valuation
+                              </td>
+                              <td className="px-4 py-4 text-right font-mono text-[13px] font-semibold text-[#149490]">
+                                PKR {grandTotal.toLocaleString()}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </SectionCard>
+                  </motion.div>
+                </>
+              )}
+
+              {!selectedGRN && (
+                <p className="text-center text-[12px] text-slate-400">
+                  Choose a pending purchase above to verify and confirm.
+                </p>
               )}
 
               <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="rounded-2xl px-6 py-2.5 text-[13px] font-medium text-slate-500 transition hover:bg-slate-100"
-                >
-                  Clear form
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || !selectedGRN}
-                  className="inline-flex min-w-[200px] items-center justify-center gap-2 rounded-2xl bg-[#1ec2bc] px-8 py-2.5 text-[13px] font-semibold text-white shadow-md transition hover:bg-[#18a29d] disabled:opacity-50"
-                >
-                  <MdInventory className="h-5 w-5" />
+                <Button type="button" variant="secondary" onClick={closeForm}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={saving || !selectedGRN}>
+                  <MdInventory className="h-4 w-4" />
                   {saving ? "Updating stock..." : "Confirm goods receipt"}
-                </button>
+                </Button>
               </div>
             </form>
           </Card>
         )}
 
-        <Card className="overflow-hidden p-0 shadow-sm">
-          <SectionHeader
-            title="Pending receipt verification"
-            description="Acquisitions awaiting physical verification and stock entry."
-            icon={<MdHistory className="h-6 w-6 text-[#149490]" />}
-            action={
-              <button
-                type="button"
-                onClick={fetchList}
-                className="inline-flex h-8 items-center justify-center rounded-full border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-[#149490]"
-              >
-                <MdRefresh className="mr-1 h-4 w-4" /> Refresh
-              </button>
-            }
-          />
-          {loading ? (
-            <TableState message="Syncing with procurement database..." />
-          ) : goodsReceipts.length === 0 ? (
-            <TableState message="No pending goods receipts found." />
-          ) : (
-            <div className="w-full overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-50 text-left">
-                <thead className="bg-slate-50/80">
-                  <tr className="text-[11px] font-medium text-slate-400">
-                    <th className="px-5 py-3">Reference</th>
-                    <th className="px-5 py-3">Sourcing supplier</th>
-                    <th className="px-5 py-3">GRN date</th>
-                    <th className="px-5 py-3 text-right">Status</th>
-                    {canShowActionsColumn && <th className="px-4 py-3 text-right">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50 bg-white">
-                  {goodsReceipts.map((receipt) => (
-                    <motion.tr
-                      key={receipt.id}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      onClick={() => handleSelectReceipt(receipt)}
-                      className={`group cursor-pointer transition-colors hover:bg-slate-50/60 ${
-                        selectedGRN?.id === receipt.id ? "bg-slate-50/80" : ""
-                      }`}
-                    >
-                      <td className="px-5 py-3">
-                        <div className="flex flex-col">
-                          <span className="text-[12px] font-medium text-slate-800">
-                            {receipt.grn_no || `GRN-${receipt.id}`}
-                          </span>
-                          <span className="font-mono text-[10px] text-slate-400">{receipt.invoice_no}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3 text-[13px] font-medium text-slate-800">
-                        {receipt.supplier_name || "—"}
-                      </td>
-                      <td className="px-5 py-3 text-[12px] text-slate-500">{receipt.grn_date || "—"}</td>
-                      <td className="px-5 py-3 text-right">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                            receipt.status === "received"
-                              ? "bg-emerald-50 text-emerald-600"
-                              : "bg-amber-50 text-amber-600"
-                          }`}
-                        >
-                          {receipt.status === "received" ? "Received" : "Pending"}
-                        </span>
-                      </td>
-                      {canShowActionsColumn && (
-                        <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex justify-end gap-2">
-                            {canPrint && (
-                              <button
-                                onClick={() => handlePrint(receipt)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-[#1ec2bc]/5 hover:text-[#149490]"
-                              >
-                                <MdPrint className="inline h-3.5 w-3.5" /> Print
-                              </button>
-                            )}
-                            {canDelete && (
-                              <button
-                                onClick={() => handleDelete(receipt.id)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-600"
-                              >
-                                Delete
-                              </button>
-                            )}
+        {!showForm && (
+          <Card className="overflow-hidden p-0 shadow-sm">
+            <SectionHeader
+              title="Pending receipt verification"
+              description="Acquisitions awaiting physical verification and stock entry."
+              icon={<MdHistory className="h-6 w-6 text-[#149490]" />}
+              action={
+                <Button variant="secondary" onClick={fetchList}>
+                  <MdRefresh className="h-4 w-4" /> Refresh
+                </Button>
+              }
+            />
+            {loading ? (
+              <TableState message="Syncing with procurement database..." />
+            ) : goodsReceipts.length === 0 ? (
+              <TableState message="No pending goods receipts found." />
+            ) : (
+              <div className="w-full overflow-x-auto">
+                <table className="min-w-full divide-y divide-slate-50 text-left">
+                  <thead className="bg-slate-50/80">
+                    <tr className="text-[11px] font-medium text-slate-400">
+                      <th className="px-5 py-3">Reference</th>
+                      <th className="px-5 py-3">Sourcing supplier</th>
+                      <th className="px-5 py-3">GRN date</th>
+                      <th className="px-5 py-3 text-right">Ordered Qty</th>
+                      <th className="px-5 py-3 text-right">Received Qty</th>
+                      <th className="px-5 py-3 text-right">Outstanding Qty</th>
+                      <th className="px-5 py-3 text-right">Payable</th>
+                      <th className="px-5 py-3 text-right">Discount</th>
+                      <th className="px-5 py-3 text-right">Paid</th>
+                      <th className="px-5 py-3 text-right">Status</th>
+                      {canShowActionsColumn && <th className="px-4 py-3 text-right">Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50 bg-white">
+                    {goodsReceipts.map((receipt) => (
+                      <motion.tr
+                        key={receipt.id}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        onClick={() => handleSelectReceipt(receipt)}
+                        className="group cursor-pointer transition-colors hover:bg-slate-50/60"
+                      >
+                        <td className="px-5 py-3">
+                          <div className="flex flex-col">
+                            <span className="text-[12px] font-medium text-slate-800">
+                              {receipt.grn_no || `GRN-${receipt.id}`}
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400">{receipt.invoice_no}</span>
                           </div>
                         </td>
-                      )}
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+                        <td className="px-5 py-3 text-[13px] font-medium text-slate-800">
+                          {receipt.supplier_name || "—"}
+                        </td>
+                        <td className="px-5 py-3 text-[12px] text-slate-500">{receipt.grn_date || "—"}</td>
+                        <td className="px-5 py-3 text-right text-[12px] font-semibold text-slate-700">
+                          {receipt.total_ordered_qty ?? "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right text-[12px] text-slate-500">
+                          {receipt.total_received_qty ?? "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right text-[12px] font-semibold text-amber-600">
+                          {receipt.total_outstanding_qty ?? "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right text-[12px] font-semibold text-slate-700">
+                          {receipt.payable != null ? `PKR ${Number(receipt.payable).toLocaleString()}` : "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right text-[12px] text-slate-500">
+                          {receipt.discount_amount != null
+                            ? `PKR ${Number(receipt.discount_amount).toLocaleString()}`
+                            : "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right text-[12px] font-semibold text-emerald-600">
+                          {receipt.paid != null ? `PKR ${Number(receipt.paid).toLocaleString()}` : "—"}
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                              receipt.status === "received"
+                                ? "bg-emerald-50 text-emerald-600"
+                                : "bg-amber-50 text-amber-600"
+                            }`}
+                          >
+                            {receipt.status === "received" ? "Received" : "Pending"}
+                          </span>
+                        </td>
+                        {canShowActionsColumn && (
+                          <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                            <RowActions
+                              onPrint={canPrint ? () => handlePrint(receipt) : undefined}
+                              onDelete={canDelete ? () => handleDelete(receipt.id) : undefined}
+                            />
+                          </td>
+                        )}
+                      </motion.tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        )}
       </div>
     </PageShell>
   );

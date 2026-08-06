@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  ActionButton,
   Card,
   Field,
   PageShell,
@@ -16,10 +17,10 @@ const PRIMARY = "#1ec2bc";
 
 function SectionCard({ title, children }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition-colors">
-      <div className="mb-3 flex items-center gap-2 rounded-xl border border-[#1ec2bc]/20 bg-[#1ec2bc]/5 px-3 py-2">
-        <span className="h-4 w-1 rounded-full bg-[#1ec2bc]" />
-        <h3 className="text-[12px] font-semibold tracking-tight text-slate-800">{title}</h3>
+    <div className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm transition-colors">
+      <div className="mb-2 flex items-center gap-2 rounded-md border border-[#1ec2bc]/20 bg-[#1ec2bc]/5 px-2 py-1">
+        <span className="h-3 w-1 rounded-full bg-[#1ec2bc]" />
+        <h3 className="text-[12px] font-bold uppercase tracking-tight text-slate-800">{title}</h3>
       </div>
       {children}
     </div>
@@ -38,8 +39,8 @@ function createEmptyRow() {
 function PageTitle() {
   return (
     <div>
-      <h1 className="text-xl font-semibold text-slate-800 sm:text-2xl">Stock transfer / movement</h1>
-      <p className="text-sm text-slate-400">Internal inventory transfer between branches or warehouses.</p>
+      <h1 className="text-xl font-bold text-slate-900">Stock transfer / movement</h1>
+      <p className="text-sm text-slate-500">Internal inventory transfer between branches or warehouses.</p>
     </div>
   );
 }
@@ -52,6 +53,7 @@ export default function StockTransfer() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const [editId, setEditId] = useState(null);
   const [fromUnitId, setFromUnitId] = useState("");
   const [toUnitId, setToUnitId] = useState("");
   const [transferDate, setTransferDate] = useState(new Date().toISOString().split("T")[0]);
@@ -59,7 +61,7 @@ export default function StockTransfer() {
   const [transferItems, setTransferItems] = useState([createEmptyRow()]);
 
   const inputCls =
-    "h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-[12px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20";
+    "h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-[12px] text-slate-800 outline-none transition focus:border-[#1ec2bc] focus:ring-2 focus:ring-[#1ec2bc]/20";
 
   useEffect(() => {
     fetchUnits();
@@ -73,6 +75,21 @@ export default function StockTransfer() {
     }
     fetchItemsForUnit(fromUnitId);
   }, [fromUnitId]);
+
+  // Once the item list for the (possibly newly-selected-during-edit) source
+  // unit loads, backfill current_stock on any rows that already reference
+  // one of those items — handleEdit sets item_id/quantity before this list
+  // exists, so current_stock would otherwise stay 0.
+  useEffect(() => {
+    if (!items.length) return;
+    setTransferItems((prev) =>
+      prev.map((row) => {
+        if (!row.item_id) return row;
+        const match = items.find((i) => String(i.id) === String(row.item_id));
+        return match ? { ...row, current_stock: match.current_stock } : row;
+      })
+    );
+  }, [items]);
 
   async function fetchItemsForUnit(businessUnitId) {
     try {
@@ -156,7 +173,7 @@ export default function StockTransfer() {
 
     setSubmitting(true);
     try {
-      await axiosClient.post("/stock-transfers", {
+      const payload = {
         from_unit_id: fromUnitId,
         to_unit_id: toUnitId,
         transfer_date: transferDate,
@@ -165,9 +182,20 @@ export default function StockTransfer() {
           item_id: Number(r.item_id),
           quantity: Number(r.quantity),
         })),
-      });
+      };
 
-      toast.success("Stock transfer posted successfully.");
+      if (editId) {
+        // NOTE: backend PUT /stock-transfers/:id must reverse the original
+        // stock movement and re-apply the new item/quantity list inside a
+        // transaction (same pattern needed for the sale-returns edit fix) —
+        // otherwise stock at source/destination units will drift.
+        await axiosClient.put(`/stock-transfers/${editId}`, payload);
+        toast.success("Stock transfer updated successfully.");
+      } else {
+        await axiosClient.post("/stock-transfers", payload);
+        toast.success("Stock transfer posted successfully.");
+      }
+
       resetForm();
       await fetchTransfers();
     } catch (err) {
@@ -177,14 +205,65 @@ export default function StockTransfer() {
           `Insufficient stock: ${insufficient.map((i) => `${i.item_name} (avail: ${i.available})`).join(", ")}`
         );
       } else {
-        toast.error(err.response?.data?.message || "Failed to post transfer.");
+        toast.error(err.response?.data?.message || "Failed to save transfer.");
       }
     } finally {
       setSubmitting(false);
     }
   }
 
+  async function handleEdit(trf) {
+    if (trf.status === "POSTED") {
+      toast.error("Posted transfers can't be edited. Reverse it first if a correction is needed.");
+      return;
+    }
+
+    try {
+      const res = await axiosClient.get(`/stock-transfers/${trf.id}`);
+      const full = res.data?.data ?? res.data ?? trf;
+
+      setEditId(full.id);
+      setFromUnitId(String(full.from_unit_id ?? ""));
+      setToUnitId(String(full.to_unit_id ?? ""));
+      setTransferDate(full.transfer_date ? String(full.transfer_date).split("T")[0] : new Date().toISOString().split("T")[0]);
+      setReferenceNo(full.reference_no ?? "");
+
+      const rows = (full.items ?? []).map((it) => ({
+        id: Date.now() + Math.random(),
+        item_id: String(it.item_id ?? ""),
+        quantity: Number(it.quantity ?? 0),
+        current_stock: 0, // backfilled by the items-load effect above
+      }));
+      setTransferItems(rows.length ? rows : [createEmptyRow()]);
+    } catch {
+      toast.error("Failed to load transfer details.");
+      return;
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleDelete(trf) {
+    if (trf.status === "POSTED") {
+      toast.error("Posted transfers can't be deleted. Reverse it first if a correction is needed.");
+      return;
+    }
+
+    const confirmed = window.confirm("Delete this stock transfer? This cannot be undone.");
+    if (!confirmed) return;
+
+    try {
+      await axiosClient.delete(`/stock-transfers/${trf.id}`);
+      toast.success("Transfer deleted.");
+      if (editId === trf.id) resetForm();
+      await fetchTransfers();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to delete transfer.");
+    }
+  }
+
   const resetForm = () => {
+    setEditId(null);
     setFromUnitId("");
     setToUnitId("");
     setTransferDate(new Date().toISOString().split("T")[0]);
@@ -193,19 +272,24 @@ export default function StockTransfer() {
   };
 
   return (
-    <PageShell title="Stock Transfer" description="Internal inventory transfer between branches or warehouses." accent="teal">
-      <div className="space-y-6">
+    <PageShell
+      title="Stock Transfer"
+      description="Internal inventory transfer between branches or warehouses."
+      onRefresh={() => fetchTransfers()}
+      refreshing={loading}
+    >
+      <div className="space-y-4">
         <PageTitle />
 
-        <Card className="border-l-[6px] border-l-[#1ec2bc] p-6 shadow-sm">
+        <Card className="mx-auto max-w-4xl border-l-[6px] border-l-[#1ec2bc] p-3.5">
           <SectionHeader
-            title="Create transfer order"
+            title={editId ? "Edit transfer order" : "Create transfer order"}
             description="Select units and items to move."
             icon={<MdSwapHoriz className="h-6 w-6 text-[#149490]" />}
           />
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <SectionCard title="Transfer routing">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="Source unit (from)" required>
@@ -310,27 +394,27 @@ export default function StockTransfer() {
               </div>
             </SectionCard>
 
-            <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+            <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-2xl px-6 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100"
+                className="inline-flex min-w-[100px] items-center justify-center rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
               >
-                Clear form
+                {editId ? "Cancel edit" : "Clear form"}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#1ec2bc] px-8 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#1ec2bc]/20 transition hover:bg-[#18a29d] disabled:opacity-50"
+                className="inline-flex min-w-[140px] items-center justify-center gap-2 rounded-xl bg-[#1ec2bc] px-4 py-2 text-sm font-bold text-white shadow-sm shadow-[#1ec2bc]/20 transition hover:bg-[#18a29d] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <MdSwapHoriz className="h-5 w-5" />
-                {submitting ? "Transferring..." : "Post transfer"}
+                <MdSwapHoriz className="h-4 w-4" />
+                {submitting ? "Saving..." : editId ? "Update transfer" : "Post transfer"}
               </button>
             </div>
           </form>
         </Card>
 
-        <Card className="overflow-hidden p-0">
+        <Card className="mx-auto max-w-4xl overflow-hidden p-0">
           <SectionHeader
             title="Movement registry"
             description="Log of all internal stock transfers."
@@ -357,18 +441,19 @@ export default function StockTransfer() {
                   <th className="px-5 py-3">Date</th>
                   <th className="px-5 py-3 text-right">Items</th>
                   <th className="px-5 py-3 text-center">Status</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50 bg-white">
                 {loading ? (
                   <tr>
-                    <td colSpan="7" className="px-5 py-4">
+                    <td colSpan="8" className="px-5 py-4">
                       <TableState message="Loading history..." />
                     </td>
                   </tr>
                 ) : transfers.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="px-5 py-4">
+                    <td colSpan="8" className="px-5 py-4">
                       <TableState message="No transfers found. Use the form above to create one." />
                     </td>
                   </tr>
@@ -390,6 +475,12 @@ export default function StockTransfer() {
                           label={trf.status === "POSTED" ? "POSTED" : "PENDING"}
                           tone={trf.status === "POSTED" ? "emerald" : "amber"}
                         />
+                      </td>
+                      <td className="px-5 py-4">
+                        <div className="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
+                          <ActionButton label="Edit" tone="teal" onClick={() => handleEdit(trf)} />
+                          <ActionButton label="Delete" tone="rose" onClick={() => handleDelete(trf)} />
+                        </div>
                       </td>
                     </motion.tr>
                   ))

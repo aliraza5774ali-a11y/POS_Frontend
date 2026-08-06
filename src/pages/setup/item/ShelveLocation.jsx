@@ -12,6 +12,7 @@ import {
   StatusAlert,
 } from '../../../components/layout/PageShell.jsx'
 import { confirmAction } from '../../../components/ui/ConfimDialog.jsx'
+import { RowActions } from '../../../components/ui/DataTable.jsx'
 import { MdRefresh, MdEdit, MdDeleteOutline } from 'react-icons/md'
 import usePermissions from '../../../hooks/usePermissions' // adjust path to match your project
 import {
@@ -321,25 +322,11 @@ export default function ItemShelvePage() {
                         </div>
                       </td>
                       {canSeeActionsColumn && (
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            {canUpdate && (
-                              <ActionButton
-                                icon={<MdEdit />}
-                                label="Edit"
-                                variant="outline"
-                                onClick={() => handleEdit(shelf)}
-                              />
-                            )}
-                            {canDelete && (
-                              <ActionButton
-                                icon={<MdDeleteOutline />}
-                                label="Delete"
-                                variant="danger"
-                                onClick={() => handleDelete(shelf.id)}
-                              />
-                            )}
-                          </div>
+                        <td className="px-5 py-4 text-right">
+                          <RowActions
+                            onEdit={canUpdate ? () => handleEdit(shelf) : undefined}
+                            onDelete={canDelete ? () => handleDelete(shelf.id) : undefined}
+                          />
                         </td>
                       )}
                     </motion.tr>

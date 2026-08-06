@@ -6,18 +6,19 @@ import {
   MdPerson,
   MdExpandMore,
   MdSearch,
+  MdMenuOpen,
+  MdMenu,
 } from "react-icons/md";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { logout } from "../../features/auth/authSlice";
 import { motion, AnimatePresence } from "framer-motion";
 import ThemeToggle from "./ThemeToggle";
+import { useSidebar } from "./SidebarContext";
+import CommandPalette from "./CommandPalette";
 
-// Add page titles here as you build out new routes
-// e.g. "/dashboard": "Dashboard",
 const pageTitles = {};
 
-// Placeholder notifications — replace with real data later
 const sampleNotifications = [
   { id: 1, title: "Welcome to the system", read: false },
   { id: 2, title: "Your profile was updated", read: false },
@@ -29,15 +30,15 @@ const Navbar = () => {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
   const location = useLocation();
+  const { collapsed, toggleCollapsed } = useSidebar();
 
   const [notifications, setNotifications] = useState(sampleNotifications);
   const [showNotif, setShowNotif] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
-  const [searchValue, setSearchValue] = useState("");
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const notifRef = useRef(null);
   const profileRef = useRef(null);
-  const searchInputRef = useRef(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -82,12 +83,12 @@ const Navbar = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ⌘K / Ctrl+K focuses the search input, shadcn-command-palette style
+  // Ctrl+K / ⌘K opens the command palette.
   useEffect(() => {
     function handleKeyDown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setPaletteOpen(true);
       }
     }
     document.addEventListener("keydown", handleKeyDown);
@@ -105,37 +106,42 @@ const Navbar = () => {
 
   return (
     <header className="relative flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 transition-colors duration-300 z-40 dark:border-slate-800 dark:bg-slate-900 sm:gap-3 sm:px-4">
-      {/* ── Left: Page Title ── */}
+      {/* ── Left: Collapse toggle + Page Title ── */}
       <div className="flex min-w-0 items-center gap-2 pl-11 lg:pl-0">
+        <button
+          onClick={toggleCollapsed}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-800"
+        >
+          {collapsed ? (
+            <MdMenu className="text-[17px]" />
+          ) : (
+            <MdMenuOpen className="text-[17px]" />
+          )}
+        </button>
         <h2 className="truncate text-[13.5px] font-semibold text-gray-900 dark:text-slate-100">
           {pageTitle}
         </h2>
       </div>
 
-      {/* ── Center: Search ── */}
+      {/* ── Center: Search → opens command palette ── */}
       <div className="order-3 w-full sm:order-none sm:w-auto sm:flex-1 sm:max-w-sm sm:mx-4">
-        <div className="relative flex items-center">
-          <MdSearch className="pointer-events-none absolute left-2.5 text-[15px] text-gray-400 dark:text-slate-500" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            placeholder="Search for a command..."
-            className="w-full rounded-md border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-12 text-[12.5px] text-gray-700 placeholder:text-gray-400 outline-none transition-colors focus:border-primary-400 focus:bg-white dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:border-primary-600 dark:focus:bg-slate-800"
-          />
-          <kbd className="pointer-events-none absolute right-2 hidden items-center gap-0.5 rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500 sm:flex">
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="flex w-full items-center gap-2 rounded-md border border-gray-200 bg-gray-50 py-1.5 pl-2.5 pr-2 text-left text-[12.5px] text-gray-400 outline-none transition-colors hover:bg-gray-100 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500 dark:hover:bg-slate-800"
+        >
+          <MdSearch className="text-[15px] shrink-0" />
+          <span className="flex-1">Search for a command...</span>
+          <kbd className="hidden shrink-0 items-center gap-0.5 rounded border border-gray-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-500 sm:flex">
             ⌘K
           </kbd>
-        </div>
+        </button>
       </div>
 
       {/* ── Right: Actions ── */}
       <div className="flex items-center gap-1">
-        {/* Theme toggle */}
         <ThemeToggle />
 
-        {/* Notifications */}
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => {
@@ -218,7 +224,6 @@ const Navbar = () => {
 
         <div className="w-px h-5 bg-gray-200 dark:bg-slate-700 mx-0.5" />
 
-        {/* ── Profile Dropdown ── */}
         <div className="relative" ref={profileRef}>
           <button
             onClick={() => {
@@ -309,6 +314,8 @@ const Navbar = () => {
           </AnimatePresence>
         </div>
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </header>
   );
 };
