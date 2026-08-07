@@ -3,9 +3,9 @@ import { fetchDashboardRequest } from "./dashboardAPI";
 
 export const fetchDashboard = createAsyncThunk(
   "dashboard/fetch",
-  async (_, { rejectWithValue }) => {
+  async (params = {}, { rejectWithValue }) => {
     try {
-      return await fetchDashboardRequest();
+      return await fetchDashboardRequest(params);
     } catch (err) {
       return rejectWithValue(err?.response?.data?.message || "Failed to load dashboard");
     }

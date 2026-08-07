@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { toast } from 'react-toastify'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   Card,
   Field,
@@ -30,35 +30,35 @@ import {
  */
 function Toggle({ enabled, onChange, label, description }) {
   return (
-    <label className="flex items-center justify-between gap-3 py-1">
-      <span className="min-w-0">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-2.5 transition-colors">
+      <div className="min-w-0 flex-1">
         {label && (
-          <span className="block text-[12.5px] font-medium text-slate-700 dark:text-slate-200">
+          <span className="block text-[12px] font-semibold text-slate-700 dark:text-slate-200">
             {label}
           </span>
         )}
         {description && (
-          <span className="block text-[11px] text-slate-400 dark:text-slate-500">
+          <span className="block text-[11px] text-slate-400 dark:text-slate-500 leading-tight mt-0.5">
             {description}
           </span>
         )}
-      </span>
+      </div>
       <button
         type="button"
         role="switch"
         aria-checked={enabled}
         onClick={() => onChange(!enabled)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          enabled ? 'bg-teal-500' : 'bg-slate-200 dark:bg-slate-700'
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 ${
+          enabled ? 'bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
         }`}
       >
         <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-            enabled ? 'translate-x-4' : 'translate-x-0.5'
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+            enabled ? 'translate-x-4' : 'translate-x-0'
           }`}
         />
       </button>
-    </label>
+    </div>
   )
 }
 
@@ -84,7 +84,6 @@ export default function ItemTypePage() {
 
   const [form, setForm] = useState(createEmptyForm)
   const [editId, setEditId] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
   const [formError, setFormError] = useState('')
 
   useEffect(() => {
@@ -135,14 +134,12 @@ export default function ItemTypePage() {
       if (updateItemType.fulfilled.match(result)) {
         toast.success('Item type updated successfully.')
         resetForm()
-        setIsFormOpen(false)
       }
     } else {
       const result = await dispatch(createItemType(payload))
       if (createItemType.fulfilled.match(result)) {
         toast.success('Item type created successfully.')
         resetForm()
-        setIsFormOpen(false)
       }
     }
   }
@@ -171,8 +168,7 @@ export default function ItemTypePage() {
       description: itemType.description ?? '',
       is_enable: itemType.is_enable === 1 || itemType.is_enable === true,
     })
-    setIsFormOpen(true)
-    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function resetForm() {
@@ -192,100 +188,48 @@ export default function ItemTypePage() {
   return (
     <PageShell>
       <div className="space-y-4">
-        {/* Top Action Bar */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">Item Type Setup</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Define and manage different types of items in your inventory.
-            </p>
-          </div>
-          {canCreate && (
-            <button
-              onClick={() => {
-                if (isFormOpen && editId) {
-                  resetForm()
-                } else {
-                  setIsFormOpen(!isFormOpen)
-                  if (!isFormOpen) resetForm()
-                }
-              }}
-              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition duration-300 shadow-sm ${
-                isFormOpen
-                  ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                  : 'bg-teal-600 text-white hover:bg-teal-700 hover:shadow-teal-100'
-              }`}
-            >
-              {isFormOpen ? (
-                <>
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                  Close Form
-                </>
-              ) : (
-                <>
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                  </svg>
-                  Add New Type
-                </>
-              )}
-            </button>
-          )}
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">Item Type Setup</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Define and manage different types of items in your inventory.
+          </p>
         </div>
 
-        {/* Collapsible Form */}
-        <AnimatePresence>
-          {isFormOpen && (canCreate || (editId && canUpdate)) && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-              className="overflow-hidden"
-            >
-              <Card className="border-l-[6px] border-l-teal-500 p-3 mb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {(canCreate || (editId && canUpdate)) && (
+            <div className="lg:col-span-4">
+              <Card className="border-l-[6px] border-l-teal-500 p-4">
                 <SectionHeader
                   title={editId ? 'Edit Item Type' : 'New Item Type'}
                   description="Item type stays separate from category and subcategory classification."
                   icon={<ItemTypeIcon className="h-5 w-5" />}
                 />
 
-                <form onSubmit={handleSubmit} className="space-y-3">
+                <form onSubmit={handleSubmit} className="space-y-3 mt-3">
                   <StatusAlert message={formError} type="error" />
 
-                  <div className="grid gap-2 md:grid-cols-[280px_minmax(0,420px)]">
-                    <div>
-                      <Field label="Item type name" required>
-                        <input
-                          type="text"
-                          value={form.type_name ?? ''}
-                          onChange={(event) => setForm((current) => ({ ...current, type_name: event.target.value }))}
-                          placeholder="Enter item type name"
-                          className="h-8 w-full max-w-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
-                        />
-                      </Field>
-                      <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                        Example: Product, Service, Bundle
-                      </p>
-                    </div>
+                  <Field label="Item type name" required>
+                    <input
+                      type="text"
+                      value={form.type_name ?? ''}
+                      onChange={(event) => setForm((current) => ({ ...current, type_name: event.target.value }))}
+                      placeholder="Enter item type name"
+                      className="h-8 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                    />
+                  </Field>
+                  <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
+                    Example: Product, Service, Bundle
+                  </p>
 
-                    <div>
-                      <Field label="Description">
-                        <textarea
-                          rows={2}
-                          value={form.description ?? ''}
-                          onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                          placeholder="Short description"
-                          className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
-                        />
-                      </Field>
-                      <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                        Optional short note for internal reference.
-                      </p>
-                    </div>
-                  </div>
+                  <Field label="Description">
+                    <textarea
+                      rows={2}
+                      value={form.description ?? ''}
+                      onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+                      placeholder="Short description"
+                      className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                    />
+                  </Field>
 
                   <Toggle
                     enabled={form.is_enable}
@@ -298,16 +242,13 @@ export default function ItemTypePage() {
                     <button
                       type="submit"
                       disabled={saving}
-                      className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex min-w-[100px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {saving ? 'Saving...' : editId ? 'Update' : 'Add'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        resetForm()
-                        setIsFormOpen(false)
-                      }}
+                      onClick={resetForm}
                       className="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       Cancel
@@ -315,83 +256,85 @@ export default function ItemTypePage() {
                   </div>
                 </form>
               </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* List card */}
-        <Card className="p-0 overflow-hidden">
-          <SectionHeader
-            title="Item type list"
-            description={`${itemTypes.length} item types configured`}
-            icon={<ListIcon className="h-5 w-5" />}
-            action={
-              <ActionButton
-                icon={<MdRefresh />}
-                label="Reset Form"
-                variant="outline"
-                onClick={resetForm}
-              />
-            }
-          />
-
-          {loading ? (
-            <TableState message="Loading item types..." />
-          ) : itemTypes.length === 0 ? (
-            <TableState message="No item types added yet." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
-                <thead className="bg-slate-50/50 dark:bg-slate-800/50">
-                  <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
-                    <th className="px-5 py-3 w-12">#</th>
-                    <th className="px-5 py-3">Type Details</th>
-                    <th className="px-5 py-3">Status</th>
-                    {canSeeActionsColumn && <th className="px-5 py-3 text-right">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                  {itemTypes.map((itemType, index) => (
-                    <motion.tr
-                      key={itemType.id ?? index}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
-                    >
-                      <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">{index + 1}</td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col">
-                          <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
-                            {itemType.type_name}
-                          </span>
-                          {itemType.description && (
-                            <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                              {itemType.description}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusChip
-                          label={itemType.is_enable === 1 || itemType.is_enable === true ? 'Enabled' : 'Disabled'}
-                          tone={itemType.is_enable === 1 || itemType.is_enable === true ? 'emerald' : 'rose'}
-                        />
-                      </td>
-                      {canSeeActionsColumn && (
-                        <td className="px-5 py-4 text-right">
-                          <RowActions
-                            onEdit={canUpdate ? () => handleEdit(itemType) : undefined}
-                            onDelete={canDelete ? () => handleDelete(itemType.id) : undefined}
-                          />
-                        </td>
-                      )}
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           )}
-        </Card>
+
+          {/* List card */}
+          <div className={canCreate || (editId && canUpdate) ? 'lg:col-span-8' : 'lg:col-span-12'}>
+            <Card className="p-0 overflow-hidden">
+              <SectionHeader
+                title="Item type list"
+                description={`${itemTypes.length} item types configured`}
+                icon={<ListIcon className="h-5 w-5" />}
+                action={
+                  <ActionButton
+                    icon={<MdRefresh />}
+                    label="Refresh"
+                    variant="outline"
+                    onClick={() => dispatch(fetchItemTypes())}
+                  />
+                }
+              />
+
+              {loading ? (
+                <TableState message="Loading item types..." />
+              ) : itemTypes.length === 0 ? (
+                <TableState message="No item types added yet." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
+                    <thead className="bg-slate-50/50 dark:bg-slate-800/50">
+                      <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
+                        <th className="px-5 py-3 w-12">#</th>
+                        <th className="px-5 py-3">Type Details</th>
+                        <th className="px-5 py-3">Status</th>
+                        {canSeeActionsColumn && <th className="px-5 py-3 text-right">Actions</th>}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                      {itemTypes.map((itemType, index) => (
+                        <motion.tr
+                          key={itemType.id ?? index}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
+                        >
+                          <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">{index + 1}</td>
+                          <td className="px-5 py-4">
+                            <div className="flex flex-col">
+                              <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
+                                {itemType.type_name}
+                              </span>
+                              {itemType.description && (
+                                <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                  {itemType.description}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-5 py-4">
+                            <StatusChip
+                              label={itemType.is_enable === 1 || itemType.is_enable === true ? 'Enabled' : 'Disabled'}
+                              tone={itemType.is_enable === 1 || itemType.is_enable === true ? 'emerald' : 'rose'}
+                            />
+                          </td>
+                          {canSeeActionsColumn && (
+                            <td className="px-5 py-4 text-right">
+                              <RowActions
+                                onEdit={canUpdate ? () => handleEdit(itemType) : undefined}
+                                onDelete={canDelete ? () => handleDelete(itemType.id) : undefined}
+                              />
+                            </td>
+                          )}
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
       </div>
     </PageShell>
   )

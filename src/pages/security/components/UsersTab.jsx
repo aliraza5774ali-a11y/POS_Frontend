@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { Search, UserPlus, Shield, KeyRound, Trash2, X, ChevronRight } from "lucide-react";
 
 import {
@@ -205,13 +205,13 @@ const AccessControlUsers = () => {
 
   // ── Assign / change a user's group ──
   const handleGroupChange = async (userId, groupId) => {
-    const result = await dispatch(assignUserGroup({ userId, groupId: Number(groupId) }));
-    if (!result.error) {
-      toast.success("User group updated successfully");
-    } else {
-      toast.error(result.payload || "Failed to update user group");
-    }
-  };
+  const result = await dispatch(assignUserGroup({ userId, groupId: Number(groupId) }));
+  if (assignUserGroup.fulfilled.match(result)) {
+    toast.success("User group updated successfully");
+  } else {
+    toast.error(result.payload || "Failed to update user group");
+  }
+};
 
   // ── Create user ──
   const openCreate = () => {
@@ -219,70 +219,69 @@ const AccessControlUsers = () => {
     setCreateOpen(true);
   };
 
-  const handleCreateUser = async () => {
-    const username = newUser.username.trim();
-    const password = newUser.password;
+ const handleCreateUser = async () => {
+  const username = newUser.username.trim();
+  const password = newUser.password;
 
-    if (!username || !password) {
-      toast.error("Username and password are required");
-      return;
-    }
+  if (!username || !password) {
+    toast.error("Username and password are required");
+    return;
+  }
 
-    const payload = { username, role: "user" };
-    if (newUser.email.trim()) payload.email = newUser.email.trim();
-    payload.password = password;
+  const payload = { username, role: "user" };
+  if (newUser.email.trim()) payload.email = newUser.email.trim();
+  payload.password = password;
 
-    const result = await dispatch(createUser(payload));
-    if (!result.error) {
-      toast.success("User created successfully");
-      setCreateOpen(false);
-      setNewUser(emptyNewUser);
-      dispatch(fetchAssignableUsers());
-    } else {
-      toast.error(result.payload || "Failed to create user");
-    }
-  };
+  const result = await dispatch(createUser(payload));
+  if (createUser.fulfilled.match(result)) {
+    toast.success("User created successfully");
+    setCreateOpen(false);
+    setNewUser(emptyNewUser);
+    dispatch(fetchAssignableUsers());
+  } else {
+    toast.error(result.payload || "Failed to create user");
+  }
+};
 
   // ── Delete user ──
   const handleDeleteUser = async (u) => {
-    if (String(u.username || "").toLowerCase() === "admin") {
-      toast.error("Cannot delete the master admin account");
-      return;
-    }
+  if (String(u.username || "").toLowerCase() === "admin") {
+    toast.error("Cannot delete the master admin account");
+    return;
+  }
 
-    const result = await dispatch(deleteUser(u.id));
-    if (!result.error) {
-      toast.success("User deleted successfully");
-      setActiveUserId(null);
-      dispatch(fetchAssignableUsers());
-    } else {
-      toast.error(result.payload || "Failed to delete user");
-    }
-  };
+  const result = await dispatch(deleteUser(u.id));
+  if (deleteUser.fulfilled.match(result)) {
+    toast.success("User deleted successfully");
+    setActiveUserId(null);
+    dispatch(fetchAssignableUsers());
+  } else {
+    toast.error(result.payload || "Failed to delete user");
+  }
+};
 
-  // ── Reset password ──
   const handleResetPassword = async (password, onDone) => {
-    if (!activeUser?.id) return;
-    if (!password) {
-      toast.error("Password is required");
-      return;
-    }
+  if (!activeUser?.id) return;
+  if (!password) {
+    toast.error("Password is required");
+    return;
+  }
 
-    const result = await dispatch(
-      updateUser({
-        id: activeUser.id,
-        username: activeUser.username,
-        role: activeUser.role || "user",
-        password,
-      })
-    );
-    if (!result.error) {
-      toast.success("Password updated successfully");
-      onDone?.();
-    } else {
-      toast.error(result.payload || "Failed to update password");
-    }
-  };
+  const result = await dispatch(
+    updateUser({
+      id: activeUser.id,
+      username: activeUser.username,
+      role: activeUser.role || "user",
+      password,
+    })
+  );
+  if (updateUser.fulfilled.match(result)) {
+    toast.success("Password updated successfully");
+    onDone?.();
+  } else {
+    toast.error(result.payload || "Failed to update password");
+  }
+};
 
   return (
     <div className="space-y-5">

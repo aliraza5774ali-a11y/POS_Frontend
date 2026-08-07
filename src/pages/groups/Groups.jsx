@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast } from "sonner";
+import { toast } from "react-toastify";
 import { DndContext, DragOverlay, useSensor, useSensors, PointerSensor, KeyboardSensor } from "@dnd-kit/core";
 import { ChevronRight, Plus, Shield, Save, Trash2, X } from "lucide-react";
 
@@ -197,30 +197,25 @@ const assignedTreeData = useMemo(() => {
     dispatch(setDraftPermissions([]));
   };
 
-  const savePermissions = async () => {
+ const savePermissions = async () => {
+  const permissions = (activeGroupPermissions || []).map((p) => ({
+    permission_id: p.permission_id,
+    effect: p.effect || "ALLOW",
+  }));
 
-    console.log("===== SAVE START =====");
+  const result = await dispatch(
+    saveGroupPermissions({
+      groupId: selectedGroupId,
+      permissions,
+    })
+  );
 
-    console.log(selectedGroupId);
-
-    console.log(activeGroupPermissions);
-
-    const permissions = (activeGroupPermissions || []).map((p) => ({
-        permission_id: p.permission_id,
-        effect: p.effect || "ALLOW",
-    }));
-
-    console.log("Permissions Payload", permissions);
-
-    const result = await dispatch(
-        saveGroupPermissions({
-            groupId: selectedGroupId,
-            permissions,
-        })
-    );
-
-    console.log("Dispatch Result", result);
-}
+  if (saveGroupPermissions.fulfilled.match(result)) {
+    toast.success("Permissions saved successfully");
+  } else {
+    toast.error(result.payload || "Failed to save permissions");
+  }
+};
 
   // Renamed from `createGroup` to avoid shadowing the imported thunk of the same name.
   const handleCreateGroup = async () => {

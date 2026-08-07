@@ -79,13 +79,13 @@ function pathMatchesItem(item, pathname) {
 }
 
 const ACTIVE_ROW =
-  "bg-teal-50 text-teal-700 font-medium border-l-2 border-teal-500 " +
-  "dark:bg-teal-400/10 dark:text-teal-300 dark:border-teal-400";
+  "bg-teal-50/80 text-teal-700 font-semibold shadow-xs " +
+  "dark:bg-gradient-to-r dark:from-teal-500/15 dark:to-teal-500/5 dark:text-teal-300 dark:shadow-none";
 const INACTIVE_ROW =
-  "border-l-2 border-transparent text-gray-600 dark:text-slate-400 " +
-  "hover:bg-gray-100 dark:hover:bg-slate-800/60 hover:text-gray-900 dark:hover:text-slate-100";
-const ACTIVE_ICON = "text-teal-600 dark:text-teal-300";
-const INACTIVE_ICON = "text-gray-400 dark:text-slate-500";
+  "text-slate-600 dark:text-slate-400 " +
+  "hover:bg-slate-100/80 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-200 transition-colors";
+const ACTIVE_ICON = "text-teal-600 dark:text-teal-400";
+const INACTIVE_ICON = "text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300";
 
 function NavBadge({ badge }) {
   if (!badge) return null;
@@ -319,7 +319,7 @@ function SidebarContent({ onNavigate, collapsed }) {
 
   return (
     <div
-      className={`relative z-30 flex h-screen max-h-screen max-w-[85vw] flex-col overflow-hidden border-r border-gray-200 bg-white transition-[width] duration-200 dark:border-slate-800 dark:bg-slate-900 ${
+      className={`relative z-30 flex h-screen max-h-screen max-w-[85vw] flex-col overflow-hidden border-r border-gray-200 bg-white transition-[width] duration-200 dark:border-slate-800 dark:bg-[#192234] ${
         collapsed ? "w-16" : "w-56"
       }`}
     >

@@ -38,35 +38,35 @@ const PERMISSIONS = {
  */
 function Toggle({ enabled, onChange, label, description }) {
   return (
-    <label className="flex items-center justify-between gap-3 py-1">
-      <span className="min-w-0">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-2.5 transition-colors">
+      <div className="min-w-0 flex-1">
         {label && (
-          <span className="block text-[12.5px] font-medium text-slate-700 dark:text-slate-200">
+          <span className="block text-[12px] font-semibold text-slate-700 dark:text-slate-200">
             {label}
           </span>
         )}
         {description && (
-          <span className="block text-[11px] text-slate-400 dark:text-slate-500">
+          <span className="block text-[11px] text-slate-400 dark:text-slate-500 leading-tight mt-0.5">
             {description}
           </span>
         )}
-      </span>
+      </div>
       <button
         type="button"
         role="switch"
         aria-checked={enabled}
         onClick={() => onChange(!enabled)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          enabled ? "bg-teal-500" : "bg-slate-200 dark:bg-slate-700"
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 ${
+          enabled ? "bg-teal-600" : "bg-slate-300 dark:bg-slate-700"
         }`}
       >
         <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-            enabled ? "translate-x-4" : "translate-x-0.5"
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+            enabled ? "translate-x-4" : "translate-x-0"
           }`}
         />
       </button>
-    </label>
+    </div>
   );
 }
 
@@ -238,164 +238,164 @@ export default function SubCategory() {
           </p>
         </div>
 
-        {(canCreate || (editId && canUpdate)) && (
-        <Card className="border-l-[6px] border-l-teal-500 p-3 mb-6">
-          <SectionHeader
-            title={editId ? "Edit Subcategory" : "New Subcategory"}
-            description="Choose a category, then enter the subcategory name."
-            icon={<SubCategoryIcon className="h-5 w-5" />}
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {(canCreate || (editId && canUpdate)) && (
+            <div className="lg:col-span-4">
+              <Card className="border-l-[6px] border-l-teal-500 p-4">
+                <SectionHeader
+                  title={editId ? "Edit Subcategory" : "New Subcategory"}
+                  description="Choose a category, then enter the subcategory name."
+                  icon={<SubCategoryIcon className="h-5 w-5" />}
+                />
 
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <StatusAlert message={formError} type="error" />
+                <form onSubmit={handleSubmit} className="space-y-3 mt-3">
+                  <StatusAlert message={formError} type="error" />
 
-            <div className="grid gap-2 md:grid-cols-[200px_minmax(0,300px)]">
-              <div>
-                <Field label="Parent category" required>
-                  <div className="relative">
-                    <select
-                      value={form.category_id}
-                      onChange={(event) =>
-                        setForm((current) => ({ ...current, category_id: event.target.value }))
-                      }
-                      className="h-8 w-full appearance-none rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 pr-7 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
-                    >
-                      <option value="">Select a category</option>
-                      {enabledCategories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {category.category_name}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 dark:text-slate-500">
-                      <ChevronDownIcon className="h-3.5 w-3.5" />
+                  <Field label="Parent category" required>
+                    <div className="relative">
+                      <select
+                        value={form.category_id}
+                        onChange={(event) =>
+                          setForm((current) => ({ ...current, category_id: event.target.value }))
+                        }
+                        className="h-8 w-full appearance-none rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 pr-7 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                      >
+                        <option value="">Select a category</option>
+                        {enabledCategories.map((category) => (
+                          <option key={category.id} value={category.id}>
+                            {category.category_name}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-slate-400 dark:text-slate-500">
+                        <ChevronDownIcon className="h-3.5 w-3.5" />
+                      </div>
                     </div>
-                  </div>
-                </Field>
-                <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                  Only enabled categories are shown.
-                </p>
-              </div>
+                  </Field>
+                  <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
+                    Only enabled categories are shown.
+                  </p>
 
-              <div>
-                <Field label="Subcategory name" required>
-                  <input
-                    type="text"
-                    value={form.subcategory_name}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, subcategory_name: event.target.value }))
-                    }
-                    disabled={!form.category_id}
-                    placeholder="Enter subcategory name"
-                    className="h-8 w-full max-w-sm rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-800/50 disabled:text-slate-400"
+                  <Field label="Subcategory name" required>
+                    <input
+                      type="text"
+                      value={form.subcategory_name}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, subcategory_name: event.target.value }))
+                      }
+                      disabled={!form.category_id}
+                      placeholder="Enter subcategory name"
+                      className="h-8 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100 disabled:cursor-not-allowed disabled:bg-slate-50 dark:disabled:bg-slate-800/50 disabled:text-slate-400"
+                    />
+                  </Field>
+                  <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
+                    {form.category_id ? `Selected: ${getCategoryName(form.category_id)}` : "Select a category to continue."}
+                  </p>
+
+                  <Toggle
+                    enabled={form.is_enable}
+                    onChange={(value) => setForm((current) => ({ ...current, is_enable: value }))}
+                    label="Enable subcategory"
+                    description="Use the toggle when the subcategory should appear in active selection lists."
                   />
-                </Field>
-                <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-                  {form.category_id ? `Selected: ${getCategoryName(form.category_id)}` : "Select a category to continue."}
-                </p>
-              </div>
-            </div>
 
-            <Toggle
-              enabled={form.is_enable}
-              onChange={(value) => setForm((current) => ({ ...current, is_enable: value }))}
-              label="Enable subcategory"
-              description="Use the toggle when the subcategory should appear in active selection lists."
-            />
-
-            <div className="flex flex-wrap justify-end gap-2 pt-1">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? "Saving..." : editId ? "Update" : "Add"}
-              </button>
-              <button
-                type="button"
-                onClick={resetForm}
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </Card>
-        )}
-
-        <Card className="p-0 overflow-hidden">
-          <SectionHeader
-            title="Subcategory list"
-            description={`${subcategories.length} subcategories linked to categories`}
-            icon={<ListIcon className="h-5 w-5" />}
-            action={
-              <ActionButton
-                icon={<MdRefresh />}
-                label="Refresh"
-                variant="outline"
-                onClick={() => dispatch(fetchSubcategories())}
-              />
-            }
-          />
-
-          {loading ? (
-            <TableState message="Loading subcategories..." />
-          ) : subcategories.length === 0 ? (
-            <TableState message="No subcategories added yet." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
-                <thead className="bg-slate-50/50 dark:bg-slate-800/50">
-                  <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
-                    <th className="px-5 py-3 w-12">#</th>
-                    <th className="px-5 py-3">Subcategory</th>
-                    <th className="px-5 py-3">Category</th>
-                    <th className="px-5 py-3">Status</th>
-                    {(canUpdate || canDelete) && (
-                      <th className="px-5 py-3 text-right">Actions</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                  {subcategories.map((subcategory, index) => (
-                    <motion.tr
-                      key={subcategory.id ?? index}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex min-w-[100px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">
-                        {index + 1}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-slate-800 dark:text-slate-200">
-                        {subcategory.sub_category_name}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="inline-flex rounded-full bg-teal-50 dark:bg-teal-400/10 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300">
-                          {subcategory.category_name || getCategoryName(subcategory.category_id)}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <StatusChip
-                          label={subcategory.is_enable === 1 || subcategory.is_enable === true ? "Enabled" : "Disabled"}
-                          tone={subcategory.is_enable === 1 || subcategory.is_enable === true ? "emerald" : "rose"}
-                        />
-                      </td>
-                      {(canUpdate || canDelete) && (
-                        <td className="px-5 py-4 text-right">
-                          <RowActions
-                            onEdit={canUpdate ? () => handleEdit(subcategory) : undefined}
-                            onDelete={canDelete ? () => handleDelete(subcategory.id) : undefined}
-                          />
-                        </td>
-                      )}
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
+                      {saving ? "Saving..." : editId ? "Update" : "Add"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetForm}
+                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </Card>
             </div>
           )}
-        </Card>
+
+          <div className={canCreate || (editId && canUpdate) ? "lg:col-span-8" : "lg:col-span-12"}>
+            <Card className="p-0 overflow-hidden">
+              <SectionHeader
+                title="Subcategory list"
+                description={`${subcategories.length} subcategories linked to categories`}
+                icon={<ListIcon className="h-5 w-5" />}
+                action={
+                  <ActionButton
+                    icon={<MdRefresh />}
+                    label="Refresh"
+                    variant="outline"
+                    onClick={() => dispatch(fetchSubcategories())}
+                  />
+                }
+              />
+
+              {loading ? (
+                <TableState message="Loading subcategories..." />
+              ) : subcategories.length === 0 ? (
+                <TableState message="No subcategories added yet." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
+                    <thead className="bg-slate-50/50 dark:bg-slate-800/50">
+                      <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
+                        <th className="px-5 py-3 w-12">#</th>
+                        <th className="px-5 py-3">Subcategory</th>
+                        <th className="px-5 py-3">Category</th>
+                        <th className="px-5 py-3">Status</th>
+                        {(canUpdate || canDelete) && (
+                          <th className="px-5 py-3 text-right">Actions</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                      {subcategories.map((subcategory, index) => (
+                        <motion.tr
+                          key={subcategory.id ?? index}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
+                        >
+                          <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">
+                            {index + 1}
+                          </td>
+                          <td className="px-5 py-4 font-medium text-slate-800 dark:text-slate-200">
+                            {subcategory.sub_category_name}
+                          </td>
+                          <td className="px-5 py-4">
+                            <span className="inline-flex rounded-full bg-teal-50 dark:bg-teal-400/10 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:text-teal-300">
+                              {subcategory.category_name || getCategoryName(subcategory.category_id)}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4">
+                            <StatusChip
+                              label={subcategory.is_enable === 1 || subcategory.is_enable === true ? "Enabled" : "Disabled"}
+                              tone={subcategory.is_enable === 1 || subcategory.is_enable === true ? "emerald" : "rose"}
+                            />
+                          </td>
+                          {(canUpdate || canDelete) && (
+                            <td className="px-5 py-4 text-right">
+                              <RowActions
+                                onEdit={canUpdate ? () => handleEdit(subcategory) : undefined}
+                                onDelete={canDelete ? () => handleDelete(subcategory.id) : undefined}
+                              />
+                            </td>
+                          )}
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
       </div>
     </PageShell>
   );

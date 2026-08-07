@@ -105,7 +105,7 @@ const Navbar = () => {
     .slice(0, 2);
 
   return (
-    <header className="relative flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 transition-colors duration-300 z-40 dark:border-slate-800 dark:bg-slate-900 sm:gap-3 sm:px-4">
+    <header className="relative flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 py-2 transition-colors duration-300 z-40 dark:border-slate-800 dark:bg-[#192234] sm:gap-3 sm:px-4">
       {/* ── Left: Collapse toggle + Page Title ── */}
       <div className="flex min-w-0 items-center gap-2 pl-11 lg:pl-0">
         <button

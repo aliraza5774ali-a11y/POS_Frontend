@@ -153,19 +153,19 @@ export default function ItemUnitPage() {
           </p>
         </div>
 
-        {(canCreate || (editId && canUpdate)) && (
-          <Card className="border-l-[6px] border-l-teal-500 p-3 mb-6">
-            <SectionHeader
-              title={editId ? "Edit Item Unit" : "New Item Unit"}
-              description="Define measurement units for your products (e.g., kg, piece, liter)."
-              icon={<ItemUnitIcon className="h-5 w-5" />}
-            />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {(canCreate || (editId && canUpdate)) && (
+            <div className="lg:col-span-4">
+              <Card className="border-l-[6px] border-l-teal-500 p-4">
+                <SectionHeader
+                  title={editId ? "Edit Item Unit" : "New Item Unit"}
+                  description="Define measurement units for your products (e.g., kg, piece, liter)."
+                  icon={<ItemUnitIcon className="h-5 w-5" />}
+                />
 
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <StatusAlert message={formError} type="error" />
+                <form onSubmit={handleSubmit} className="space-y-3 mt-3">
+                  <StatusAlert message={formError} type="error" />
 
-              <div className="grid gap-2 md:grid-cols-[280px_minmax(0,420px)]">
-                <div>
                   <Field label="Unit Name" required>
                     <input
                       type="text"
@@ -174,15 +174,13 @@ export default function ItemUnitPage() {
                         setForm((current) => ({ ...current, unit_name: event.target.value }))
                       }
                       placeholder="Enter unit name"
-                      className="h-8 w-full max-w-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+                      className="h-8 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
                     />
                   </Field>
-                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
                     Example: Piece, Kg, Liter
                   </p>
-                </div>
 
-                <div>
                   <Field label="Description">
                     <textarea
                       rows={2}
@@ -194,99 +192,101 @@ export default function ItemUnitPage() {
                       className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[12px] text-slate-700 dark:text-slate-200 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
                     />
                   </Field>
-                  <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="-mt-2 text-[11px] text-slate-400 dark:text-slate-500">
                     Optional detail or abbreviation.
                   </p>
-                </div>
-              </div>
 
-              <div className="flex flex-wrap justify-end gap-2 pt-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex min-w-[120px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {saving ? "Saving..." : editId ? "Update" : "Add"}
-                </button>
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </Card>
-        )}
-
-        <Card className="p-0 overflow-hidden">
-          <SectionHeader
-            title="Item Unit List"
-            description={`${units.length} defined units`}
-            icon={<ListIcon className="h-5 w-5" />}
-            action={
-              <ActionButton
-                icon={<MdRefresh />}
-                label="Reset Form"
-                variant="outline"
-                onClick={resetForm}
-              />
-            }
-          />
-
-          {loading ? (
-            <TableState message="Loading item units..." />
-          ) : units.length === 0 ? (
-            <TableState message="No item units added yet." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
-                <thead className="bg-slate-50/50 dark:bg-slate-800/50">
-                  <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
-                    <th className="px-5 py-3 w-12">#</th>
-                    <th className="px-5 py-3">Unit Details</th>
-                    {canSeeActionsColumn && <th className="px-5 py-3 text-right">Actions</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
-                  {units.map((unit, index) => (
-                    <motion.tr
-                      key={unit.id ?? index}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
+                  <div className="flex flex-wrap justify-end gap-2 pt-2">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex min-w-[100px] items-center justify-center rounded-xl bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">
-                        {index + 1}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col">
-                          <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
-                            {unit.unit_name}
-                          </span>
-                          {unit.description && (
-                            <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
-                              {unit.description}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      {canSeeActionsColumn && (
-                        <td className="px-5 py-4 text-right">
-                          <RowActions
-                            onEdit={canUpdate ? () => handleEdit(unit) : undefined}
-                            onDelete={canDelete ? () => handleDelete(unit.id) : undefined}
-                          />
-                        </td>
-                      )}
-                    </motion.tr>
-                  ))}
-                </tbody>
-              </table>
+                      {saving ? "Saving..." : editId ? "Update" : "Add"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetForm}
+                      className="inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 transition hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </Card>
             </div>
           )}
-        </Card>
+
+          <div className={canCreate || (editId && canUpdate) ? "lg:col-span-8" : "lg:col-span-12"}>
+            <Card className="p-0 overflow-hidden">
+              <SectionHeader
+                title="Item Unit List"
+                description={`${units.length} defined units`}
+                icon={<ListIcon className="h-5 w-5" />}
+                action={
+                  <ActionButton
+                    icon={<MdRefresh />}
+                    label="Reset Form"
+                    variant="outline"
+                    onClick={resetForm}
+                  />
+                }
+              />
+
+              {loading ? (
+                <TableState message="Loading item units..." />
+              ) : units.length === 0 ? (
+                <TableState message="No item units added yet." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800">
+                    <thead className="bg-slate-50/50 dark:bg-slate-800/50">
+                      <tr className="text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-teal-400">
+                        <th className="px-5 py-3 w-12">#</th>
+                        <th className="px-5 py-3">Unit Details</th>
+                        {canSeeActionsColumn && <th className="px-5 py-3 text-right">Actions</th>}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                      {units.map((unit, index) => (
+                        <motion.tr
+                          key={unit.id ?? index}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="group transition-colors hover:bg-teal-50/30 dark:hover:bg-teal-900/10"
+                        >
+                          <td className="px-5 py-4 text-[11px] text-slate-400 font-mono">
+                            {index + 1}
+                          </td>
+                          <td className="px-5 py-4">
+                            <div className="flex flex-col">
+                              <span className="text-[13px] font-bold text-slate-800 dark:text-slate-200">
+                                {unit.unit_name}
+                              </span>
+                              {unit.description && (
+                                <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                  {unit.description}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          {canSeeActionsColumn && (
+                            <td className="px-5 py-4 text-right">
+                              <RowActions
+                                onEdit={canUpdate ? () => handleEdit(unit) : undefined}
+                                onDelete={canDelete ? () => handleDelete(unit.id) : undefined}
+                              />
+                            </td>
+                          )}
+                        </motion.tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
       </div>
     </PageShell>
   );

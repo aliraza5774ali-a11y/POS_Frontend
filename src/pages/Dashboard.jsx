@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import {
-  ComposedChart,
+  BarChart,
+  LineChart,
   Bar,
   Line,
   XAxis,
@@ -182,7 +183,30 @@ function RecordsTable({ title, subtitle, columns, rows }) {
     </Card>
   );
 }
-
+function ChartViewToggle({ value, onChange }) {
+  const options = [
+    { value: "bar", label: "Bar View" },
+    { value: "line", label: "Line View" },
+  ];
+  return (
+    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+            value === opt.value
+              ? "bg-white text-teal-600 shadow-sm"
+              : "text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 function PeriodFilter({ value, onChange, className = "" }) {
   return (
     <div className={`w-full sm:w-40 ${className}`}>
@@ -212,24 +236,25 @@ export default function Dashboard() {
   // Global filter applied to every dashboard section. Section-level
   // overrides (kpiPeriod / chartPeriod / etc.) fall back to this.
   const [period, setPeriod] = useState("this_month");
-  const [kpiPeriod, setKpiPeriod] = useState(null);
-  const [chartPeriod, setChartPeriod] = useState(null);
-  const [bookingsPeriod, setBookingsPeriod] = useState(null);
-  const [salesTablePeriod, setSalesTablePeriod] = useState(null);
+  // const [kpiPeriod, setKpiPeriod] = useState(null);
+  // const [chartPeriod, setChartPeriod] = useState(null);
+  // const [bookingsPeriod, setBookingsPeriod] = useState(null);
+  // const [salesTablePeriod, setSalesTablePeriod] = useState(null);
+  const [chartView, setChartView] = useState("bar"); // "bar" | "line"
 
-  const effectivePeriod = {
-    kpi: kpiPeriod ?? period,
-    chart: chartPeriod ?? period,
-    bookings: bookingsPeriod ?? period,
-    salesTable: salesTablePeriod ?? period,
-  };
+  // const effectivePeriod = {
+  //   kpi: kpiPeriod ?? period,
+  //   chart: chartPeriod ?? period,
+  //   bookings: bookingsPeriod ?? period,
+  //   salesTable: salesTablePeriod ?? period,
+  // };
 
   // ASSUMPTION: fetchDashboard accepts a { period } param and the backend
   // filters stats/chart/tables by it. If your thunk signature differs,
   // adjust this call (and the slice) accordingly.
-  useEffect(() => {
-    dispatch(fetchDashboard({ period }));
-  }, [dispatch, period]);
+useEffect(() => {
+  dispatch(fetchDashboard({ period }));
+}, [dispatch, period]);
 
   useEffect(() => {
     if (error) {
@@ -323,13 +348,13 @@ export default function Dashboard() {
             <p className="text-sm text-slate-400">Overview of your business performance and key metrics</p>
           </div>
           {/* Global filter — drives every section unless a section overrides it below */}
-          <PeriodFilter value={period} onChange={setPeriod} />
+          {/* <PeriodFilter value={period} onChange={setPeriod} /> */}
         </div>
 
         <div>
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Key metrics</h3>
-            <PeriodFilter value={effectivePeriod.kpi} onChange={setKpiPeriod} className="w-36" />
+   <PeriodFilter value={period} onChange={setPeriod} className="w-36" />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             {STAT_META.map((s) => (
@@ -347,44 +372,73 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <Card
-            title="Sales Overview"
-            subtitle="Sales vs Expenses"
-            className="lg:col-span-2"
-            action={<PeriodFilter value={effectivePeriod.chart} onChange={setChartPeriod} className="w-36" />}
-          >
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={salesChartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: "#94A3B8" }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
-                  />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(67, 56, 202, 0.06)" }} />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="Sales" fill="#4338CA" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                  <Bar dataKey="Expenses" fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                  <Line
-                    type="monotone"
-                    dataKey="Sales"
-                    name="Sales Trend"
-                    stroke="#0EA5A0"
-                    strokeWidth={2}
-                    dot={{ r: 3, fill: "#0EA5A0" }}
-                    activeDot={{ r: 5 }}
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+  title="Sales Overview"
+  subtitle="Sales vs Expenses"
+  className="lg:col-span-2"
+  action={
+    <div className="flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <ChartViewToggle value={chartView} onChange={setChartView} />
+{/* <PeriodFilter value={period} onChange={setPeriod} className="w-36" /> */}
+    </div>
+  }
+>
+  <div className="h-64">
+    <ResponsiveContainer width="100%" height="100%">
+      {chartView === "bar" ? (
+        <BarChart data={salesChartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#F1F5F9" />
+          <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
+          <YAxis
+            tick={{ fontSize: 11, fill: "#94A3B8" }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(67, 56, 202, 0.06)" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Bar dataKey="Sales" fill="#4338CA" radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="Expenses" fill="#F43F5E" radius={[4, 4, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      ) : (
+        <LineChart data={salesChartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke="#F1F5F9" />
+          <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
+          <YAxis
+            tick={{ fontSize: 11, fill: "#94A3B8" }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: "rgba(67, 56, 202, 0.06)" }} />
+          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Line
+            type="monotone"
+            dataKey="Sales"
+            name="Sales"
+            stroke="#4338CA"
+            strokeWidth={2}
+            dot={{ r: 3, fill: "#4338CA" }}
+            activeDot={{ r: 5 }}
+          />
+          <Line
+            type="monotone"
+            dataKey="Expenses"
+            name="Expenses"
+            stroke="#F43F5E"
+            strokeWidth={2}
+            dot={{ r: 3, fill: "#F43F5E" }}
+            activeDot={{ r: 5 }}
+          />
+        </LineChart>
+      )}
+    </ResponsiveContainer>
+  </div>
+</Card>
 
           <Card
             title="Booking Distribution"
             subtitle="Status breakdown of advance orders"
-            action={<PeriodFilter value={effectivePeriod.bookings} onChange={setBookingsPeriod} className="w-32" />}
+            action={""}
           >
             <ResponsiveContainer width="100%" height={170}>
               <PieChart>
@@ -428,7 +482,7 @@ export default function Dashboard() {
 
         <div>
           <div className="mb-2 flex items-center justify-end">
-            <PeriodFilter value={effectivePeriod.salesTable} onChange={setSalesTablePeriod} className="w-36" />
+            {/* <PeriodFilter value={period} onChange={setPeriod} className="w-36" /> */}
           </div>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <RecordsTable
