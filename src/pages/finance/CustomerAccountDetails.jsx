@@ -121,34 +121,53 @@ const loadAll = () => {
     return [...sales, ...books].sort((a, b) => new Date(b.payment_date) - new Date(a.payment_date));
   }, [salesPayments, bookingPayments]);
 
-  const summary = useMemo(() => {
-    const salesTotal = invoices.reduce((s, inv) => s + parseFloat(inv.payable || 0), 0);
-    const salesDue = invoices.reduce((s, inv) => s + parseFloat(inv.to_be_paid || 0), 0);
-    const bookingDue = bookings.reduce((s, bk) => s + parseFloat(bk.to_be_paid || 0), 0);
-    const generalPaymentTotal = salesPayments
-      .filter((p) => !p.invoice_id)
-      .reduce((s, p) => s + parseFloat(p.amount || 0), 0);
-    const previousBalanceValue = Math.max(
-      0,
-      parseFloat(customer?.previous_balance || 0) - generalPaymentTotal,
-    );
-    const totalReceived = allPayments.reduce((s, p) => s + parseFloat(p.amount || 0), 0);
-    const overdueInvoices = countOverdue(invoices);
-    const overdueAmount = overdueInvoices.reduce((s, inv) => s + parseFloat(inv.to_be_paid || 0), 0);
-    return {
-      salesTotal,
-      previousBalance: previousBalanceValue,
-      totalReceivable: salesDue + bookingDue + previousBalanceValue,
-      totalReceived,
-      overdueAmount,
-      overdueCount: overdueInvoices.length,
-      invoiceCount: invoices.length,
-      bookingCount: bookings.length,
-      salesDue,
-      bookingDue,
-    };
-  }, [invoices, bookings, allPayments, salesPayments, customer]);
+ const summary = useMemo(() => {
+  const salesTotal = invoices.reduce((s, inv) => s + parseFloat(inv.payable || 0), 0);
 
+  // "Due" per invoice = payable - paid, since sale_invoices doesn't return
+  // a to_be_paid field (only bookings happen to have one).
+  const salesDue = invoices.reduce(
+    (s, inv) => s + Math.max(0, parseFloat(inv.payable || 0) - parseFloat(inv.paid || 0)),
+    0
+  );
+  const bookingDue = bookings.reduce(
+    (s, bk) => s + Math.max(0, parseFloat(bk.payable || 0) - parseFloat(bk.paid || 0)),
+    0
+  );
+
+  // Opening balance is carried as-is — it's already a ledger figure from
+  // the customer record, not something to re-derive from general payments
+  // here (that double-counts payments already reflected via salesDue).
+  const previousBalanceValue = parseFloat(customer?.previous_balance || 0);
+
+  const totalReceived = allPayments.reduce((s, p) => s + parseFloat(p.amount || 0), 0);
+
+  const overdueInvoices = countOverdue(invoices);
+  const overdueAmount = overdueInvoices.reduce(
+    (s, inv) => s + Math.max(0, parseFloat(inv.payable || 0) - parseFloat(inv.paid || 0)),
+    0
+  );
+
+  return {
+    salesTotal,
+    previousBalance: previousBalanceValue,
+    totalReceivable: salesDue + bookingDue + previousBalanceValue,
+    totalReceived,
+    overdueAmount,
+    overdueCount: overdueInvoices.length,
+    invoiceCount: invoices.length,
+    bookingCount: bookings.length,
+    salesDue,
+    bookingDue,
+  };
+}, [invoices, bookings, allPayments, customer]);
+console.log("=== CUSTOMER DEBUG ===");
+console.log("customer:", JSON.stringify(customer, null, 2));
+console.log("invoices (this customer):", JSON.stringify(invoices, null, 2));
+console.log("bookings (this customer):", JSON.stringify(bookings, null, 2));
+console.log("salesPayments:", JSON.stringify(salesPayments, null, 2));
+console.log("bookingPayments:", JSON.stringify(bookingPayments, null, 2));
+console.log("summary:", JSON.stringify(summary, null, 2));
    
   const timelineEvents = useMemo(
     () =>

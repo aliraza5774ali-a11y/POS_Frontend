@@ -418,42 +418,46 @@ export default function Sales() {
   // only returns item_id/qty/unit_price/total_price/item_name per line — no
   // category info — so we resolve item_category_id from itemsSlice by
   // item_id, then resolve the category's display name from categorySlice.
-  useEffect(() => {
-    if (invoiceSource !== "booking" || !selectedBooking) return;
-    if (String(selectedBooking.id) !== String(selectedBookingId)) return;
-    if (items.length === 0) return; // wait until itemsSlice has loaded
+ useEffect(() => {
+  if (invoiceSource !== "booking" || !selectedBooking) return;
+  if (String(selectedBooking.id) !== String(selectedBookingId)) return;
+  if (items.length === 0) return;
 
-    if (selectedBooking.items && selectedBooking.items.length > 0) {
-      setInvoiceItems(
-        selectedBooking.items.map((bookingItem) => {
-          const catalogItem = items.find(
-            (i) => String(i.id) === String(bookingItem.item_id),
-          );
-          const categoryId = catalogItem?.item_category_id || "";
-          const category = categories.find(
-            (c) => String(c.id) === String(categoryId),
-          );
-          const categoryName =
-            category?.category_name || catalogItem?.category_name || "";
+  if (selectedBooking.items && selectedBooking.items.length > 0) {
+    setInvoiceItems(
+      selectedBooking.items.map((bookingItem) => {
+        const catalogItem = items.find(
+          (i) => String(i.id) === String(bookingItem.item_id),
+        );
+        const categoryId = catalogItem?.item_category_id || "";
+        const category = categories.find(
+          (c) => String(c.id) === String(categoryId),
+        );
+        const categoryName =
+          category?.category_name || catalogItem?.category_name || "";
 
-          return {
-            id: Date.now() + Math.random(),
-            categoryId,
-            categoryName,
-            itemId: bookingItem.item_id || "",
-            price: bookingItem.unit_price ?? bookingItem.price ?? 0,
-            quantity: bookingItem.qty || bookingItem.quantity || 1,
-            total:
-              bookingItem.total_price ||
-              Number(bookingItem.unit_price ?? 0) *
-                Number(bookingItem.qty || 1),
-          };
-        }),
-      );
-    }
-    if (selectedBooking.description)
-      setDescription(selectedBooking.description);
-  }, [selectedBooking, selectedBookingId, invoiceSource, items, categories]);
+        return {
+          id: Date.now() + Math.random(),
+          categoryId,
+          categoryName,
+          itemId: bookingItem.item_id || "",
+          price: bookingItem.unit_price ?? bookingItem.price ?? 0,
+          quantity: bookingItem.qty || bookingItem.quantity || 1,
+          total:
+            bookingItem.total_price ||
+            Number(bookingItem.unit_price ?? 0) *
+              Number(bookingItem.qty || 1),
+        };
+      }),
+    );
+  }
+  if (selectedBooking.description) setDescription(selectedBooking.description);
+
+  // Carry over discount and amount already paid on the booking
+  if (selectedBooking.discount != null) setDiscount(selectedBooking.discount);
+  const alreadyPaid = selectedBooking.actual_paid ?? selectedBooking.paid ?? 0;
+  setGivenAmount(alreadyPaid);
+}, [selectedBooking, selectedBookingId, invoiceSource, items, categories]);
 
   function findItemByBarcode(code) {
     const normalized = String(code).trim();
