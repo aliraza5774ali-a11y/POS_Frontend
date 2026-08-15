@@ -1,8 +1,7 @@
 import axios from "axios";
+import { API_BASE_URL } from "../config/env";
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-
-const axiosClient = axios.create({ baseURL });
+const axiosClient = axios.create({ baseURL: API_BASE_URL });
 
 // Attach the JWT to every request once the user is logged in.
 axiosClient.interceptors.request.use((config) => {

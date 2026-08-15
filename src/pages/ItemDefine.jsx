@@ -24,14 +24,13 @@ import Button from "../components/ui/Button";
 import Toggle from "../components/ui/Toggle";
 import { TableShell, TableHeadRow, RowActions, TablePagination } from "../components/ui/DataTable";
 import { PRIMARY, PRIMARY_HOVER } from "../components/ui/tokens";
+import { resolveAssetUrl } from "../config/env";
 
 const PRIMARY_SOFT = "#1ec2bc1a"; // ~10% opacity teal, for soft rings/backgrounds
 
-function resolveImageUrl(url) {
-  if (!url) return "";
-  if (url.startsWith("http")) return url; // already full URL from backend
-  return `http://localhost:5000${url}`;   // relative path, prefix it
-}
+// Resolves against the configured API origin — a hardcoded localhost here
+// meant item images silently 404'd in every deployed build.
+const resolveImageUrl = resolveAssetUrl;
 
 function Card({ title, subtitle, action, children, className = "" }) {
   return (

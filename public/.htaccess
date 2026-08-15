@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------------------
+# Apache config for the POS frontend on cPanel.
+#
+# This file lives in public/ so Vite copies it into dist/ on every build —
+# upload dist/ and the rules come with it. Nothing to remember at deploy time.
+#
+# If you deploy into a SUBFOLDER (e.g. public_html/pos), change RewriteBase
+# below to match, and set VITE_BASE_PATH=/pos/ before building.
+# ---------------------------------------------------------------------------
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # React Router owns the URL bar. Apache only has index.html on disk, so a
+  # direct hit or refresh on /sales/new would 404 without this: serve
+  # index.html for anything that isn't a real file or directory and let the
+  # router take it from there.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# --- Compression -----------------------------------------------------------
+# The JS bundle is the bulk of the payload; gzip cuts it by roughly 70%.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE application/json application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml font/woff font/woff2
+</IfModule>
+
+# --- Caching ---------------------------------------------------------------
+# Vite fingerprints asset filenames (app-a1b2c3d4.js), so those are safe to
+# cache forever — a new build produces a new name. index.html must NOT be
+# cached, or returning users keep loading the old bundle after a deploy.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 month"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|woff2?|svg|png|jpg|jpeg|gif|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Basic hardening. No CSP here — the app loads Google Fonts and inline
+  # styles, so a strict policy needs tuning against your final asset list.
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# --- MIME types ------------------------------------------------------------
+# Some cPanel Apache builds don't know these; without them the browser
+# refuses the module scripts with a MIME type error.
+<IfModule mod_mime.c>
+  AddType application/javascript .js .mjs
+  AddType text/css .css
+  AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+</IfModule>
+
+# Don't hand out directory listings for asset folders.
+Options -Indexes
+
+# Block access to any stray dotfiles that end up in the doc root.
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>

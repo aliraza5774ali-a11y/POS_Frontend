@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Provider, useDispatch } from "react-redux";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BASE_PATH } from "./config/env";
 import store from "./app/store";
 import { fetchCurrentUser, fetchPermissions } from "./features/auth/authSlice";
 import ProtectedRoute from "./components/routing/ProtectedRoute";
@@ -77,7 +78,9 @@ export default function App() {
       />
        <ConfirmDialogProvider />
       <SessionBootstrap>
-        <BrowserRouter>
+        {/* basename tracks Vite's `base`, so the same build works whether the
+            app is served from the domain root or a subfolder like /pos. */}
+        <BrowserRouter basename={BASE_PATH}>
           <Routes>
             {/* Public */}
             <Route path="/login" element={<Login />} />

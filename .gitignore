@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Deploy archives from `npm run package`
+deploy/
+
+# Environment files.
+# .env.example / .env.development / .env.production ARE committed — they hold
+# only public URLs and are what makes a fresh clone build correctly.
+# Machine-specific overrides go in .env.local and stay out of git.
+.env
+.env.local
+.env.*.local
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
