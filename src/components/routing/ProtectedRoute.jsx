@@ -13,19 +13,19 @@ export default function ProtectedRoute({ children, permission, anyOf, allOf, adm
   }
 
   if (adminOnly && role !== "admin") {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/no-access" replace />;
   }
 
   if (permission && !can(permission)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/no-access" replace />;
   }
 
   if (anyOf && !canAny(anyOf)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/no-access" replace />;
   }
 
   if (allOf && !canAll(allOf)) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/no-access" replace />;
   }
 
   return children;

@@ -11,10 +11,21 @@ function trimSlash(value) {
   return String(value || "").replace(/\/+$/, "");
 }
 
+// No hardcoded fallback on purpose — a silent localhost fallback is exactly
+// what caused production images to 404 while the app "worked" everywhere
+// else. Every environment (.env, .env.production, CI build vars) must set
+// VITE_API_BASE_URL explicitly, or the app fails loudly instead of quietly
+// pointing at localhost in a deployed build.
+if (!import.meta.env.VITE_API_BASE_URL) {
+  console.error(
+    "[env] VITE_API_BASE_URL is not set. Set it in your .env file (or your " +
+      "CI/build environment for production) — e.g. VITE_API_BASE_URL=https://api.pos.afaqmis.com/api"
+  );
+}
+
 // Including /api in the value keeps it obvious in .env what the API root is.
-export const API_BASE_URL = trimSlash(
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api"
-);
+export const API_BASE_URL = trimSlash(import.meta.env.VITE_API_BASE_URL);
+console.log("API_BASE_URL", API_BASE_URL);
 
 // Origin without the /api suffix — needed to build absolute URLs for the
 // relative upload paths the backend returns. Derived from API_BASE_URL when

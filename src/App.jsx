@@ -10,6 +10,7 @@ import GroupsPage from "./pages/groups/Groups";
 import Home from "./pages/Home";
 import Layout from "./components/layout/Layout";
 import Profile from "./pages/Profile";
+import NoAccess from "./pages/NoAccess";
 import AccessControl from "./pages/security/AccessControl";
 import AccessControlUsers from "./pages/security/components/UsersTab";
 import PermissionTab from "./pages/security/components/permission/PermissionTab";
@@ -96,64 +97,184 @@ export default function App() {
     </ProtectedRoute>
   }
 >
-  {/* General */}
+  {/* General — no module permission required, just auth */}
   <Route path="/home" element={<Home />} />
-  <Route path="/dashboard" element={<Dashboard />} />
+  <Route path="/no-access" element={<NoAccess />} />
+  <Route path="/dashboard" element={
+    <ProtectedRoute permission="ACCESS.DASHBOARD.READ">
+      <Dashboard />
+    </ProtectedRoute>
+  } />
   <Route path="/profile" element={<Profile />} />
 
   {/* Sales & Purchase */}
-  <Route path="/items" element={<ItemDefine />} />
-  <Route path="/sale" element={<SalesInvoice />} />
-  <Route path="/purchase" element={<Purchase />} />
-  <Route path="/booking-customers" element={<Bookings />} />
+  <Route path="/items" element={
+    <ProtectedRoute permission="ACCESS.ITEMS.READ">
+      <ItemDefine />
+    </ProtectedRoute>
+  } />
+  <Route path="/sale" element={
+    <ProtectedRoute permission="ACCESS.SALES.READ">
+      <SalesInvoice />
+    </ProtectedRoute>
+  } />
+  <Route path="/purchase" element={
+    <ProtectedRoute permission="ACCESS.PURCHASES.READ">
+      <Purchase />
+    </ProtectedRoute>
+  } />
+  <Route path="/booking-customers" element={
+    <ProtectedRoute permission="ACCESS.BOOKINGS.READ">
+      <Bookings />
+    </ProtectedRoute>
+  } />
 
   {/* Stock */}
-  <Route path="/stock/opening" element={<OpeningStock />} />
-  <Route path="/stock/reorder" element={<ReorderStock />} />
-  <Route path="/stock/grn" element={<GoodsReceipt />} />
-  <Route path="/stock/transfer" element={<StockTransfer />} />
-  <Route path="/stock/sales-return" element={<SalesReturn />} />
-  <Route path="/stock/purchase-return" element={<PurchaseReturn />} />
+  <Route path="/stock/opening" element={
+    <ProtectedRoute permission="ACCESS.OPENING_STOCK.READ">
+      <OpeningStock />
+    </ProtectedRoute>
+  } />
+  <Route path="/stock/reorder" element={
+    <ProtectedRoute permission="ACCESS.REORDER_STOCK.READ">
+      <ReorderStock />
+    </ProtectedRoute>
+  } />
+  <Route path="/stock/grn" element={
+    <ProtectedRoute permission="ACCESS.GOODS_RECEIPT.READ">
+      <GoodsReceipt />
+    </ProtectedRoute>
+  } />
+  <Route path="/stock/transfer" element={
+    <ProtectedRoute permission="ACCESS.STOCK_TRANSFER.READ">
+      <StockTransfer />
+    </ProtectedRoute>
+  } />
+  <Route path="/stock/sales-return" element={
+    <ProtectedRoute permission="ACCESS.SALES_RETURN.READ">
+      <SalesReturn />
+    </ProtectedRoute>
+  } />
+  <Route path="/stock/purchase-return" element={
+    <ProtectedRoute permission="ACCESS.PURCHASE_RETURN.READ">
+      <PurchaseReturn />
+    </ProtectedRoute>
+  } />
 
   {/* Finance */}
   <Route
     path="/finance/supplier-account"
-    element={<SupplierAccount />}
+    element={
+      <ProtectedRoute permission="ACCESS.SUPPLIER_ACCOUNT.READ">
+        <SupplierAccount />
+      </ProtectedRoute>
+    }
   />
   <Route
     path="/finance/supplier-account/:id"
-    element={<SupplierAccountDetails />}
+    element={
+      <ProtectedRoute permission="ACCESS.SUPPLIER_ACCOUNT.READ">
+        <SupplierAccountDetails />
+      </ProtectedRoute>
+    }
   />
   <Route
     path="/finance/customer-account"
-    element={<CustomerAccount />}
+    element={
+      <ProtectedRoute permission="ACCESS.CUSTOMER_ACCOUNT.READ">
+        <CustomerAccount />
+      </ProtectedRoute>
+    }
   />
-  <Route path="/finance/customer-account/:id" element={<CustomerAccountDetail />} />
+  <Route
+    path="/finance/customer-account/:id"
+    element={
+      <ProtectedRoute permission="ACCESS.CUSTOMER_ACCOUNT.READ">
+        <CustomerAccountDetail />
+      </ProtectedRoute>
+    }
+  />
 
   {/* Accounts */}
-  <Route path="/daybook" element={<DayBook />} />
-  <Route path="/expense/head" element={<ExpenseHead />} />
-  <Route path="/expense/voucher" element={<ExpenseVoucher />} />
-  <Route path="/expense/report" element={<ExpenseReport />} />
+  <Route path="/daybook" element={
+    <ProtectedRoute permission="ACCESS.DAY_BOOK.READ">
+      <DayBook />
+    </ProtectedRoute>
+  } />
+  <Route path="/expense/head" element={
+    <ProtectedRoute permission="ACCESS.EXPENSE_HEAD.READ">
+      <ExpenseHead />
+    </ProtectedRoute>
+  } />
+  <Route path="/expense/voucher" element={
+    <ProtectedRoute permission="ACCESS.EXPENSE_VOUCHER.READ">
+      <ExpenseVoucher />
+    </ProtectedRoute>
+  } />
+  <Route path="/expense/report" element={
+    <ProtectedRoute permission="ACCESS.EXPENSE_REPORT.READ">
+      <ExpenseReport />
+    </ProtectedRoute>
+  } />
 
   {/* Customer */}
   <Route
     path="/customer/registration"
-    element={<Registration />}
+    element={
+      <ProtectedRoute permission="ACCESS.CUSTOMER_REGISTRATION.READ">
+        <Registration />
+      </ProtectedRoute>
+    }
   />
-  <Route path="/customers/:id" element={<CustomerDetails />} />
+  <Route path="/customers/:id" element={
+    <ProtectedRoute permission="ACCESS.CUSTOMER_REGISTRATION.READ">
+      <CustomerDetails />
+    </ProtectedRoute>
+  } />
 
   {/* Setup */}
-  <Route path="/setup/suppliers" element={<SupplierPage />} />
-  <Route path="/setup/manufacturers" element={<Manufacturers />} />
-  <Route path="/setup/item-category" element={<ItemCategory />} />
-  <Route path="/setup/item-subcategory" element={<ItemSubCategory />} />
-  <Route path="/setup/item-type" element={<ItemTypePage />} />
-  <Route path="/setup/item-unit" element={<ItemUnitPage />} />
-  <Route path="/expiry-tags" element={<ExpiryTagsPage />} />
+  <Route path="/setup/suppliers" element={
+    <ProtectedRoute permission="ACCESS.SUPPLIERS.READ">
+      <SupplierPage />
+    </ProtectedRoute>
+  } />
+  <Route path="/setup/manufacturers" element={
+    <ProtectedRoute permission="ACCESS.MANUFACTURERS.READ">
+      <Manufacturers />
+    </ProtectedRoute>
+  } />
+  <Route path="/setup/item-category" element={
+    <ProtectedRoute permission="ACCESS.ITEM_CATEGORY.READ">
+      <ItemCategory />
+    </ProtectedRoute>
+  } />
+  <Route path="/setup/item-subcategory" element={
+    <ProtectedRoute permission="ACCESS.ITEM_SUBCATEGORY.READ">
+      <ItemSubCategory />
+    </ProtectedRoute>
+  } />
+  <Route path="/setup/item-type" element={
+    <ProtectedRoute permission="ACCESS.ITEM_TYPE.READ">
+      <ItemTypePage />
+    </ProtectedRoute>
+  } />
+  <Route path="/setup/item-unit" element={
+    <ProtectedRoute permission="ACCESS.ITEM_UNIT.READ">
+      <ItemUnitPage />
+    </ProtectedRoute>
+  } />
+  <Route path="/expiry-tags" element={
+    <ProtectedRoute permission="ACCESS.EXPIRY_TAGS.READ">
+      <ExpiryTagsPage />
+    </ProtectedRoute>
+  } />
   <Route
     path="/setup/shelve-location"
-    element={<ItemShelvePage />}
+    element={
+      <ProtectedRoute permission="ACCESS.SHELVE_LOCATION.READ">
+        <ItemShelvePage />
+      </ProtectedRoute>
+    }
   />
 
   {/* Security */}
@@ -197,7 +318,7 @@ export default function App() {
     <Route
       path="ip-tracking"
       element={
-        <ProtectedRoute permission="ACCESS.IP.READ">
+        <ProtectedRoute permission="ACCESS.IP_TRACKING.READ">
           <AccessControlIpTracking />
         </ProtectedRoute>
       }
@@ -206,7 +327,7 @@ export default function App() {
     <Route
       path="control-panel"
       element={
-        <ProtectedRoute permission="ACCESS.GROUPS.READ">
+        <ProtectedRoute permission="ACCESS.CONTROL_PANEL.READ">
           <AccessControlPanel />
         </ProtectedRoute>
       }

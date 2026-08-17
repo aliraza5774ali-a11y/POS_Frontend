@@ -153,11 +153,10 @@ export default function Home() {
         {/* Fades the hero's top edge into the page background in light mode
             so it doesn't read as a separate image dropped on a white page.
             No-op in dark mode since the page bg is already near-black. */}
-        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-gray-50 dark:from-transparent to-transparent" />
+       <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-gray-50/50 dark:from-transparent to-transparent" />
         {/* Fades the hero's bottom edge into the page background so it doesn't
             cut off abruptly — colors match main's bg in each theme. */}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-gray-50 dark:from-slate-950 to-transparent" />
-
+<div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50/60 dark:from-slate-950 to-transparent" />
         <div className="relative z-10 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col justify-center min-h-[320px] sm:min-h-[380px] lg:min-h-[460px]">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold tracking-widest uppercase mb-4 text-teal-200 w-fit border border-white/10">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>

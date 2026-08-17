@@ -182,6 +182,7 @@ export function buildPermissionTree(flatPermissions, assignedKeysSet) {
 
   // Safety net — any module present in the fetched catalog that isn't in our
   // known map yet (new module added to basePermissions.js but not wired here).
+  // These fall at the end, in whatever order groupByModule encountered them.
   moduleMap.forEach((_rows, moduleName) => {
     if (PARENT_MODULES.has(moduleName)) return;
     if (CHILD_MODULES_IN_MAP.has(moduleName)) return;
@@ -196,7 +197,10 @@ export function buildPermissionTree(flatPermissions, assignedKeysSet) {
       .map((n) => ({ ...n, children: n.children?.length ? prune(n.children) : n.children }))
       .filter((n) => n.children.length > 0 || n.rawItem);
 
-  return prune(tree).sort((a, b) => a.title.localeCompare(b.title));
+  // NOTE: intentionally NOT re-sorting alphabetically here — `tree` is
+  // already in sidebar order (Standalone -> Stock -> Finance -> Accounts ->
+  // Customers -> Setup -> Security). Sorting by title would undo that.
+  return prune(tree);
 }
 
 export default buildPermissionTree;

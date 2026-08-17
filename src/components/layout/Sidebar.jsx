@@ -80,11 +80,11 @@ function pathMatchesItem(item, pathname) {
 
 const ACTIVE_ROW =
   "bg-teal-50/80 text-teal-700 font-semibold shadow-xs " +
-  "dark:bg-gradient-to-r dark:from-teal-500/15 dark:to-teal-500/5 dark:text-teal-300 dark:shadow-none";
+  "dark:bg-teal-500/20 dark:text-teal-200 dark:shadow-none dark:ring-1 dark:ring-inset dark:ring-teal-400/30";
 const INACTIVE_ROW =
   "text-slate-600 dark:text-slate-400 " +
   "hover:bg-slate-100/80 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-200 transition-colors";
-const ACTIVE_ICON = "text-teal-600 dark:text-teal-400";
+const ACTIVE_ICON = "text-teal-600 dark:text-teal-300";
 const INACTIVE_ICON = "text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300";
 
 function NavBadge({ badge }) {
